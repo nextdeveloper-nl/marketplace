@@ -79,6 +79,12 @@ class AbstractProductCatalogsTransformer extends AbstractTransformer
             'iam_account_id'  =>  $iamAccountId ? $iamAccountId->uuid : null,
             'iam_user_id'  =>  $iamUserId ? $iamUserId->uuid : null,
             'common_currency_id'  =>  $commonCurrencyId ? $commonCurrencyId->uuid : null,
+            'stock_status'  =>  $model->stock_status,
+            'expected_arrival_at'  =>  $model->expected_arrival_at,
+            'offering_type'  =>  $model->offering_type,
+            'billing_period'  =>  $model->billing_period,
+            'min_rental_duration'  =>  $model->min_rental_duration,
+            'max_rental_duration'  =>  $model->max_rental_duration,
             ]
         );
     }

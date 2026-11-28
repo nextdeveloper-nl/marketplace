@@ -78,11 +78,18 @@ Route::prefix('marketplace')->group(
                 // Added: product images (URL / own S3 bucket references). Declared before the {subObjects} catch-all.
                 Route::get('/{marketplace_products}/images', 'ProductImages\ProductImagesController@index');
                 Route::post('/{marketplace_products}/images', 'ProductImages\ProductImagesController@store');
+                Route::post('/{marketplace_products}/images/upload', 'ProductImages\ProductImagesController@upload');
                 Route::post('/{marketplace_products}/images/import', 'ProductImages\ProductImagesController@import');
                 Route::put('/{marketplace_products}/images/order', 'ProductImages\ProductImagesController@reorder');
                 Route::post('/{marketplace_products}/images/push-shopify', 'ProductImages\\ProductImagesController@pushShopify');
                 Route::post('/{marketplace_products}/images/{image}/cover', 'ProductImages\ProductImagesController@cover');
                 Route::delete('/{marketplace_products}/images/{image}', 'ProductImages\ProductImagesController@destroy');
+
+                // Added (leo4#1398): product documents (catalog / user-manual PDFs). Before the {subObjects} catch-all.
+                Route::get('/{marketplace_products}/documents', 'ProductDocuments\ProductDocumentsController@index');
+                Route::post('/{marketplace_products}/documents', 'ProductDocuments\ProductDocumentsController@store');
+                Route::get('/{marketplace_products}/documents/{document}/download', 'ProductDocuments\ProductDocumentsController@download');
+                Route::delete('/{marketplace_products}/documents/{document}', 'ProductDocuments\ProductDocumentsController@destroy');
 
                 Route::get('/{marketplace_products}/{subObjects}', 'Products\ProductsController@relatedObjects');
                 Route::get('/{marketplace_products}', 'Products\ProductsController@show');
@@ -262,6 +269,36 @@ Route::prefix('marketplace')->group(
 
                 Route::patch('/{marketplace_order_status_history}', 'OrderStatusHistory\OrderStatusHistoryController@update');
                 Route::delete('/{marketplace_order_status_history}', 'OrderStatusHistory\OrderStatusHistoryController@destroy');
+            }
+        );
+
+        // Product families (leo4#1397): accessories, spare parts and bundled items of a main product.
+        Route::prefix('product-relations')->group(
+            function () {
+                Route::get('/', 'ProductRelations\ProductRelationsController@index');
+                Route::get('/actions', 'ProductRelations\ProductRelationsController@getActions');
+
+                Route::get('/{marketplace_product_relations}/{subObjects}', 'ProductRelations\ProductRelationsController@relatedObjects');
+                Route::get('/{marketplace_product_relations}', 'ProductRelations\ProductRelationsController@show');
+
+                Route::post('/', 'ProductRelations\ProductRelationsController@store');
+                Route::patch('/{marketplace_product_relations}', 'ProductRelations\ProductRelationsController@update');
+                Route::delete('/{marketplace_product_relations}', 'ProductRelations\ProductRelationsController@destroy');
+            }
+        );
+
+        Route::prefix('stock-movements')->group(
+            function () {
+                Route::get('/', 'StockMovements\StockMovementsController@index');
+                Route::get('/actions', 'StockMovements\StockMovementsController@getActions');
+                // Units sold / rented / received per plan (and per day, week or month).
+                Route::get('/summary', 'StockMovements\StockMovementsController@summary');
+
+                Route::get('/{marketplace_stock_movements}/{subObjects}', 'StockMovements\StockMovementsController@relatedObjects');
+                Route::get('/{marketplace_stock_movements}', 'StockMovements\StockMovementsController@show');
+
+                // Append-only ledger: no PATCH / DELETE. A mistake is corrected with an adjustment movement.
+                Route::post('/', 'StockMovements\StockMovementsController@store');
             }
         );
 

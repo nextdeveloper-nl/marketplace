@@ -3,6 +3,7 @@
 namespace NextDeveloper\Marketplace\Http\Requests\Products;
 
 use NextDeveloper\Commons\Http\Requests\AbstractFormRequest;
+use NextDeveloper\Marketplace\Helpers\ProductPublishing;
 
 class ProductsCreateRequest extends AbstractFormRequest
 {
@@ -57,5 +58,11 @@ class ProductsCreateRequest extends AbstractFormRequest
         ]);
     }
 
-
+    /**
+     * Added (leo4#1398): a product cannot be created as public, since it has no image yet.
+     */
+    protected function passedValidation(): void
+    {
+        ProductPublishing::assertCanTurnPublic(null, $this->input('is_public'));
+    }
 }

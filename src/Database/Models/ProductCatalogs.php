@@ -10,6 +10,8 @@ use NextDeveloper\Commons\Database\Traits\HasStates;
 use NextDeveloper\Marketplace\Database\Observers\ProductCatalogsObserver;
 use NextDeveloper\Commons\Database\Traits\UuidId;
 use NextDeveloper\Commons\Common\Cache\Traits\CleanCache;
+use NextDeveloper\Commons\Common\Cache\CacheHelper;
+use NextDeveloper\Marketplace\Helpers\ProductOfferings;
 use NextDeveloper\Commons\Database\Traits\Taggable;
 use NextDeveloper\Commons\Database\Traits\RunAsAdministrator;
 
@@ -36,6 +38,12 @@ use NextDeveloper\Commons\Database\Traits\RunAsAdministrator;
  * @property integer $iam_account_id
  * @property integer $iam_user_id
  * @property integer $common_currency_id
+ * @property string $stock_status
+ * @property \Carbon\Carbon $expected_arrival_at
+ * @property string $offering_type
+ * @property string $billing_period
+ * @property integer $min_rental_duration
+ * @property integer $max_rental_duration
  */
 class ProductCatalogs extends Model
 {
@@ -67,6 +75,12 @@ class ProductCatalogs extends Model
             'iam_account_id',
             'iam_user_id',
             'common_currency_id',
+            'stock_status',
+            'expected_arrival_at',
+            'offering_type',
+            'billing_period',
+            'min_rental_duration',
+            'max_rental_duration',
     ];
 
     /**
@@ -104,6 +118,12 @@ class ProductCatalogs extends Model
     'features' => \NextDeveloper\Commons\Database\Casts\TextArray::class,
     'is_public' => 'boolean',
     'common_currency_id' => 'integer',
+    'stock_status' => 'string',
+    'expected_arrival_at' => 'datetime',
+    'offering_type' => 'string',
+    'billing_period' => 'string',
+    'min_rental_duration' => 'integer',
+    'max_rental_duration' => 'integer',
     ];
 
     /**
@@ -115,6 +135,7 @@ class ProductCatalogs extends Model
     'created_at',
     'updated_at',
     'deleted_at',
+    'expected_arrival_at',
     ];
 
     /**
@@ -184,8 +205,79 @@ class ProductCatalogs extends Model
         return $this->hasMany(\NextDeveloper\Marketplace\Database\Models\ProductCatalogMappings::class);
     }
 
+    public function stockMovements() : \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(\NextDeveloper\Marketplace\Database\Models\StockMovements::class, 'marketplace_product_catalog_id');
+    }
+
     // EDIT AFTER HERE - WARNING: ABOVE THIS LINE MAY BE REGENERATED AND YOU MAY LOSE CODE
 
+    /**
+     * The product's transformed output (ProductsPerspective: starting_from, currency_code, has_free_trial, plan
+     * count) is built from its plans and cached with no expiry. CleanCache only clears the plan's own keys, so
+     * a plan change must also clear its product's, or the product keeps showing the old price.
+     */
+    protected static function booted(): void
+    {
+        static::saving(fn (self $catalog) => $catalog->assertConsistentOffering());
+        static::saved(fn (self $catalog) => $catalog->forgetProductCache());
+        static::deleted(fn (self $catalog) => $catalog->forgetProductCache());
+        static::restored(fn (self $catalog) => $catalog->forgetProductCache());
+    }
+
+    /**
+     * Offering type, billing period and rental durations must agree (leo4#1397). Checked on the plan's final values,
+     * so a partial update (only billing_period, say) is checked against what the row already holds, and every write
+     * path (API, first plan created with a product, sync jobs) gets the same rules. A plan with none of them set, as
+     * every plan written before them, always passes.
+     *
+     * An offering type saved without a period gets the type's default (sale = one_time, rental = day or month,
+     * service = day).
+     *
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    public function assertConsistentOffering(): void
+    {
+        if ($this->offering_type !== null && $this->billing_period === null) {
+            $this->billing_period = ProductOfferings::billingPeriodFor($this->offering_type, null);
+        }
+
+        $errors = ProductOfferings::planErrors(
+            $this->offering_type,
+            $this->billing_period,
+            $this->min_rental_duration,
+            $this->max_rental_duration,
+        );
+
+        if ($errors) {
+            throw \Illuminate\Validation\ValidationException::withMessages($errors);
+        }
+    }
+
+    /**
+     * Clears the cached output of the product this plan belongs to, and of the previous product when the plan
+     * was moved to another one.
+     */
+    public function forgetProductCache(): void
+    {
+        $productIds = array_unique(array_filter([
+            $this->marketplace_product_id,
+            $this->getOriginal('marketplace_product_id'),
+        ]));
+
+        if (! $productIds) {
+            return;
+        }
+
+        $productUuids = Products::query()
+            ->withoutGlobalScopes()
+            ->whereIn('id', $productIds)
+            ->pluck('uuid');
+
+        foreach ($productUuids as $productUuid) {
+            CacheHelper::deleteKeys(Products::class, $productUuid);
+        }
+    }
 
 
 
