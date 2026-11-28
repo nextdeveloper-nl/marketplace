@@ -70,7 +70,7 @@ class StockMovementsService extends AbstractStockMovementsService
 
         $links = self::resolveLinks($data);
 
-        return DB::transaction(function () use ($catalog, $movementType, $signedQuantity, $data, $links) {
+        $movement = DB::transaction(function () use ($catalog, $movementType, $signedQuantity, $data, $links) {
             $locked = ProductCatalogs::withoutGlobalScopes()
                 ->whereKey($catalog->id)
                 ->lockForUpdate()
@@ -78,6 +78,15 @@ class StockMovementsService extends AbstractStockMovementsService
 
             return self::applyToPlan($locked, $movementType, $signedQuantity, $data, $links);
         });
+
+        //  The plan's cache is cleared by its update inside the transaction, but a read before the commit can cache
+        //  the old stock again (seen on production: the plan kept showing the stock from before the movement, and
+        //  the edit form then offered to save that old number back). Clear it once more now that the new stock is
+        //  committed.
+        $catalog->cleanCache();
+        $catalog->forgetProductCache();
+
+        return $movement;
     }
 
     /**
