@@ -177,11 +177,12 @@ class StockMovementsService extends AbstractStockMovementsService
             $query->where('moved_at', '<=', $params['moved_at_end']);
         }
 
-        $periodSql = $interval ? "date_trunc('{$interval}', moved_at)" : 'NULL';
+        //  Without an interval there is no period column to group by: PostgreSQL refuses "GROUP BY ..., NULL".
+        $periodSql = $interval ? "date_trunc('{$interval}', moved_at)" : null;
 
         $rows = $query
-            ->selectRaw("marketplace_product_catalog_id, movement_type, {$periodSql} AS period, SUM(quantity) AS units, COUNT(*) AS movements")
-            ->groupByRaw("marketplace_product_catalog_id, movement_type, {$periodSql}")
+            ->selectRaw('marketplace_product_catalog_id, movement_type, '.($periodSql ?? 'NULL').' AS period, SUM(quantity) AS units, COUNT(*) AS movements')
+            ->groupByRaw('marketplace_product_catalog_id, movement_type'.($periodSql ? ", {$periodSql}" : ''))
             ->get();
 
         $catalogs = ProductCatalogs::withoutGlobalScopes()
