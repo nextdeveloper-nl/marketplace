@@ -379,6 +379,20 @@ class ProductsPerspectiveQueryFilter extends AbstractQueryFilter
     // EDIT AFTER HERE - WARNING: ABOVE THIS LINE MAY BE REGENERATED AND YOU MAY LOSE CODE
 
     /**
+     * Archived products only (true) or everything not archived (false). Archiving sets archived_at.
+     */
+    public function archived($value)
+    {
+        $archived = filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+
+        if ($archived === null) {
+            return $this->builder;
+        }
+
+        return $archived ? $this->builder->whereNotNull('archived_at') : $this->builder->whereNull('archived_at');
+    }
+
+    /**
      * Kind of product (leo4#1397): product (main product), accessory, spare_part, service, ... Comma separated for
      * several. The generator emits no filter for enum columns, so it lives here.
      */

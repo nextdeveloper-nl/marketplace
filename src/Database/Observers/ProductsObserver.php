@@ -120,18 +120,29 @@ class ProductsObserver
      */
     public function deleted(Model $model)
     {
-        // Added: drop the product's image references (the files themselves stay with the customer).
-        try {
-            \NextDeveloper\Marketplace\Services\ProductImagesService::detachAll($model);
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning(__METHOD__.' - image cleanup failed', ['product' => $model->uuid, 'error' => $e->getMessage()]);
-        }
+        // A soft delete keeps images and documents so the product can be restored; its plans and store
+        // links go to the trash with it (same deleted_at, see ProductLifecycleService::restore()).
+        if (! $model->isForceDeleting()) {
+            try {
+                \NextDeveloper\Marketplace\Services\ProductLifecycleService::cascadeSoftDelete($model);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning(__METHOD__.' - cascade soft delete failed', ['product' => $model->uuid, 'error' => $e->getMessage()]);
+            }
+        } else {
+            // Added: drop the product's image references (the files themselves stay with the customer).
+            try {
+                \NextDeveloper\Marketplace\Services\ProductImagesService::detachAll($model);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning(__METHOD__.' - image cleanup failed', ['product' => $model->uuid, 'error' => $e->getMessage()]);
+            }
 
-        // Added (leo4#1398): and its document rows (the files stay; see ProductDocumentsService::detachAll()).
-        try {
-            \NextDeveloper\Marketplace\Services\ProductDocumentsService::detachAll($model);
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning(__METHOD__.' - document cleanup failed', ['product' => $model->uuid, 'error' => $e->getMessage()]);
+            // Added (leo4#1398): and its document rows (the files stay; see ProductDocumentsService::detachAll()).
+            try {
+                \NextDeveloper\Marketplace\Services\ProductDocumentsService::detachAll($model);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning(__METHOD__.' - document cleanup failed', ['product' => $model->uuid, 'error' => $e->getMessage()]);
+            }
+
         }
 
         Events::fire('deleted:NextDeveloper\Marketplace\Products', $model);

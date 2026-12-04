@@ -33,5 +33,6 @@ CREATE TABLE marketplace_products (
     marketplace_provider_id   bigint,
     payment_gateway_mappings  json,
     metadata                  jsonb,
+    archived_at               timestamp with time zone, -- set when the product is archived: hidden from every listing, kept with its plans and orders
     CONSTRAINT marketplace_products_pkey PRIMARY KEY (id)
 );

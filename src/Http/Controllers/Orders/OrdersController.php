@@ -154,4 +154,31 @@ class OrdersController extends AbstractController
 
     // EDIT AFTER HERE - WARNING: ABOVE THIS LINE MAY BE REGENERATED AND YOU MAY LOSE CODE
 
+    /**
+     * Moves the order to the next stage: accepted, prepared, dispatched, delivered or cancelled.
+     *
+     * @param  string  $ref
+     */
+    public function transition($ref, Request $request)
+    {
+        $validated = $request->validate([
+            'status' => 'required|string|in:'.implode(',', array_keys(\NextDeveloper\Marketplace\Services\OrderTransitionsService::TRANSITIONS)),
+            'note' => 'nullable|string|max:1000',
+        ]);
+
+        $model = \NextDeveloper\Marketplace\Services\OrderTransitionsService::transition($ref, $validated['status'], $validated['note'] ?? null);
+
+        return ResponsableFactory::makeResponse($this, $model);
+    }
+
+    /**
+     * The order's current stage, the stages it can move to and its status history.
+     *
+     * @param  string  $ref
+     */
+    public function timeline($ref)
+    {
+        return response()->json(['data' => \NextDeveloper\Marketplace\Services\OrderTransitionsService::timeline($ref)]);
+    }
+
 }

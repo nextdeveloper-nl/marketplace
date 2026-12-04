@@ -154,4 +154,36 @@ class MarketsController extends AbstractController
 
     // EDIT AFTER HERE - WARNING: ABOVE THIS LINE MAY BE REGENERATED AND YOU MAY LOSE CODE
 
+    /**
+     * Product and 30-day order counts for every market of the current account.
+     */
+    public function stats()
+    {
+        return response()->json(['data' => \NextDeveloper\Marketplace\Services\MarketLifecycleService::stats()]);
+    }
+
+    /**
+     * What deleting the market leaves behind.
+     *
+     * @param  string  $ref
+     */
+    public function impact($ref)
+    {
+        return response()->json(['data' => \NextDeveloper\Marketplace\Services\MarketLifecycleService::impact($ref)]);
+    }
+
+    /**
+     * Moves every product of the market to another market of the same account.
+     *
+     * @param  string  $ref
+     */
+    public function moveProducts($ref, Request $request)
+    {
+        $validated = $request->validate([
+            'target_market_id' => 'required|uuid',
+        ]);
+
+        return response()->json(['data' => \NextDeveloper\Marketplace\Services\MarketLifecycleService::moveProducts($ref, $validated['target_market_id'])]);
+    }
+
 }
