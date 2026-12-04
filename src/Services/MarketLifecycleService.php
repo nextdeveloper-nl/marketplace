@@ -20,6 +20,13 @@ use NextDeveloper\Marketplace\Database\Models\Products;
 class MarketLifecycleService
 {
     /**
+     * Order statuses (lowercased, as stores spell them) after which nothing is left to do.
+     *
+     * @var list<string>
+     */
+    public const CLOSED_ORDER_STATUSES = ['delivered', 'fulfilled', 'cancelled', 'canceled', 'unsupplied', 'returned', 'refunded'];
+
+    /**
      * Product and 30-day order counts for every market of the current account, keyed by market uuid.
      *
      * @return array<string, array{products: int, published: int, orders_30d: int}>
@@ -89,7 +96,10 @@ class MarketLifecycleService
             'open_orders' => (clone $orders)
                 ->where(function ($query) {
                     $query->whereNull('status')
-                        ->orWhereRaw('lower(status) not in (?, ?, ?)', ['delivered', 'cancelled', 'fulfilled']);
+                        ->orWhereRaw(
+                            'lower(status) not in ('.implode(', ', array_fill(0, count(self::CLOSED_ORDER_STATUSES), '?')).')',
+                            self::CLOSED_ORDER_STATUSES
+                        );
                 })
                 ->count(),
         ];
