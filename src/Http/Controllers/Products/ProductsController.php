@@ -154,4 +154,90 @@ class ProductsController extends AbstractController
 
     // EDIT AFTER HERE - WARNING: ABOVE THIS LINE MAY BE REGENERATED AND YOU MAY LOSE CODE
 
+    /**
+     * Moves the product to a lifecycle: published, draft, maintenance or archived.
+     *
+     * @param  string  $ref
+     */
+    public function lifecycle($ref, Request $request)
+    {
+        $validated = $request->validate([
+            'lifecycle' => 'required|string|in:'.implode(',', \NextDeveloper\Marketplace\Services\ProductLifecycleService::LIFECYCLES),
+        ]);
+
+        $model = \NextDeveloper\Marketplace\Services\ProductLifecycleService::setLifecycle($ref, $validated['lifecycle']);
+
+        return ResponsableFactory::makeResponse($this, $model);
+    }
+
+    /**
+     * Archives the product: hidden from every listing, kept with its plans, orders and store links.
+     *
+     * @param  string  $ref
+     */
+    public function archive($ref)
+    {
+        $model = \NextDeveloper\Marketplace\Services\ProductLifecycleService::setLifecycle($ref, 'archived');
+
+        return ResponsableFactory::makeResponse($this, $model);
+    }
+
+    /**
+     * Takes the product out of the archive as a draft, so it is not listed again before it is checked.
+     *
+     * @param  string  $ref
+     */
+    public function unarchive($ref)
+    {
+        $model = \NextDeveloper\Marketplace\Services\ProductLifecycleService::setLifecycle($ref, 'draft');
+
+        return ResponsableFactory::makeResponse($this, $model);
+    }
+
+    /**
+     * Brings a deleted product back with the plans and store links deleted together with it.
+     *
+     * @param  string  $ref
+     */
+    public function restore($ref)
+    {
+        $model = \NextDeveloper\Marketplace\Services\ProductLifecycleService::restore($ref);
+
+        return ResponsableFactory::makeResponse($this, $model);
+    }
+
+    /**
+     * What archiving or deleting the product touches: plans, orders, subscriptions, store links.
+     *
+     * @param  string  $ref
+     */
+    public function impact($ref)
+    {
+        return response()->json(['data' => \NextDeveloper\Marketplace\Services\ProductLifecycleService::impact($ref)]);
+    }
+
+    /**
+     * Lifecycle counts, trash size, duplicate SKUs and products without plans for one market.
+     */
+    public function stats(Request $request)
+    {
+        $validated = $request->validate([
+            'marketplace_market_id' => 'required|uuid',
+        ]);
+
+        return response()->json(['data' => \NextDeveloper\Marketplace\Services\ProductLifecycleService::stats($validated['marketplace_market_id'])]);
+    }
+
+    /**
+     * The current account's deleted products, optionally of one market.
+     */
+    public function trash(Request $request)
+    {
+        $validated = $request->validate([
+            'marketplace_market_id' => 'nullable|uuid',
+        ]);
+
+        return response()->json(['data' => \NextDeveloper\Marketplace\Services\ProductLifecycleService::trash($validated['marketplace_market_id'] ?? null)]);
+    }
+
 }

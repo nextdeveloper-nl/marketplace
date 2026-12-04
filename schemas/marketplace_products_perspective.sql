@@ -71,5 +71,6 @@ SELECT id,
     created_at,
     updated_at,
     deleted_at,
-    product_type
+    product_type,
+    archived_at
    FROM marketplace_products mp;

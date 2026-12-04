@@ -97,6 +97,7 @@ class Products extends Model
             'is_additional_product',
             'parent_marketplace_product_id',
             'metadata',
+            'archived_at',
     ];
 
     /**
@@ -148,6 +149,7 @@ class Products extends Model
     'is_additional_product' => 'boolean',
     'parent_marketplace_product_id' => 'integer',
     'metadata' => 'array',
+    'archived_at' => 'datetime',
     ];
 
     /**

@@ -48,6 +48,9 @@ class ProductsTransformer extends AbstractProductsTransformer
         $transformed = parent::transform($model);
         // Added: cover image address for list views (cached with the rest; cleared when the images change).
         $transformed['cover_image_url'] = \NextDeveloper\Marketplace\Services\ProductImagesService::coverUrlFor((int) $model->id, (int) $model->iam_account_id);
+        // Added: lifecycle for the panel (archived > draft > maintenance > published).
+        $transformed['archived_at'] = $model->archived_at ? \Illuminate\Support\Carbon::parse($model->archived_at)->toIso8601String() : null;
+        $transformed['lifecycle'] = \NextDeveloper\Marketplace\Services\ProductLifecycleService::lifecycleOf($model);
 
         Cache::set(
             CacheHelper::getKey('Products', $model->uuid, 'Transformed'),

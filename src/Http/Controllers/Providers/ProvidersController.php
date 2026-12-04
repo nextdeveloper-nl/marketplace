@@ -176,4 +176,14 @@ class ProvidersController extends AbstractController
 
         return response()->json($result, 202);
     }
+
+    /**
+     * Resumes a paused provider and queues a sync.
+     *
+     * @param  string  $ref
+     */
+    public function resume($ref)
+    {
+        return response()->json(['data' => ProvidersService::resume($ref)]);
+    }
 }

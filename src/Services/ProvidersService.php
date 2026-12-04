@@ -285,4 +285,47 @@ class ProvidersService extends AbstractProvidersService
 
         return $provider;
     }
+
+    /**
+     * Added: resumes a provider that sync paused after repeated failures (or that was paused by hand):
+     * activates it, clears the failure counters of its sync states and queues a full-entity sync.
+     *
+     * @param  string  $ref  Provider uuid (public id)
+     * @return array{provider_id: string, is_active: bool, queued: array<int, string>, sync_error: ?string}
+     */
+    public static function resume(string $ref): array
+    {
+        $provider = self::getByRef($ref);
+
+        if (! $provider) {
+            throw new \NextDeveloper\Commons\Exceptions\NotFoundException('Provider not found.');
+        }
+
+        if (! \NextDeveloper\IAM\Helpers\UserHelper::can('update', $provider)) {
+            throw new \NextDeveloper\Commons\Exceptions\NotAllowedException('You are not allowed to resume this provider.');
+        }
+
+        $provider->update(['is_active' => true]);
+
+        \NextDeveloper\Marketplace\Database\Models\ProviderSyncStates::withoutGlobalScopes()
+            ->where('marketplace_provider_id', $provider->id)
+            ->update(['consecutive_failures' => 0, 'last_error' => null]);
+
+        $queued = [];
+        $syncError = null;
+
+        try {
+            $queued = self::syncNow($provider->uuid, 'all')['queued'];
+        } catch (\NextDeveloper\Commons\Exceptions\NotAllowedException|\NextDeveloper\Commons\Exceptions\NotFoundException $e) {
+            // Resumed either way; the scheduler picks it up when an on-demand sync is not possible now.
+            $syncError = $e->getMessage();
+        }
+
+        return [
+            'provider_id' => $provider->uuid,
+            'is_active' => true,
+            'queued' => $queued,
+            'sync_error' => $syncError,
+        ];
+    }
 }

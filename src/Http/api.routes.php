@@ -28,6 +28,11 @@ Route::prefix('marketplace')->group(
                 Route::get('/', 'Markets\MarketsController@index');
                 Route::get('/actions', 'Markets\MarketsController@getActions');
 
+                // Market management for the panel. Before the {marketplace_markets} routes.
+                Route::get('/stats', 'Markets\MarketsController@stats');
+                Route::get('/{marketplace_markets}/impact', 'Markets\MarketsController@impact');
+                Route::post('/{marketplace_markets}/move-products', 'Markets\MarketsController@moveProducts');
+
                 Route::get('{marketplace_markets}/tags ', 'Markets\MarketsController@tags');
                 Route::post('{marketplace_markets}/tags ', 'Markets\MarketsController@saveTags');
                 Route::get('{marketplace_markets}/addresses ', 'Markets\MarketsController@addresses');
@@ -69,6 +74,15 @@ Route::prefix('marketplace')->group(
             function () {
                 Route::get('/', 'Products\ProductsController@index');
                 Route::get('/actions', 'Products\ProductsController@getActions');
+
+                // Lifecycle for the panel (archive / restore / impact / stats). Before the {marketplace_products} routes.
+                Route::get('/stats', 'Products\ProductsController@stats');
+                Route::get('/trash', 'Products\ProductsController@trash');
+                Route::get('/{marketplace_products}/impact', 'Products\ProductsController@impact');
+                Route::post('/{marketplace_products}/lifecycle', 'Products\ProductsController@lifecycle');
+                Route::post('/{marketplace_products}/archive', 'Products\ProductsController@archive');
+                Route::post('/{marketplace_products}/unarchive', 'Products\ProductsController@unarchive');
+                Route::post('/{marketplace_products}/restore', 'Products\ProductsController@restore');
 
                 Route::get('{marketplace_products}/tags ', 'Products\ProductsController@tags');
                 Route::post('{marketplace_products}/tags ', 'Products\ProductsController@saveTags');
@@ -140,6 +154,8 @@ Route::prefix('marketplace')->group(
                 Route::post('/{marketplace_providers}/do/{action}', 'Providers\ProvidersController@doAction');
                 // Queues an Ideasoft sync (products/inventory) for the provider on demand.
                 Route::post('/{marketplace_providers}/sync', 'Providers\ProvidersController@sync');
+                // Resumes a provider paused after repeated sync failures and queues a sync.
+                Route::post('/{marketplace_providers}/resume', 'Providers\ProvidersController@resume');
 
                 Route::patch('/{marketplace_providers}', 'Providers\ProvidersController@update');
                 Route::delete('/{marketplace_providers}', 'Providers\ProvidersController@destroy');
@@ -150,6 +166,10 @@ Route::prefix('marketplace')->group(
             function () {
                 Route::get('/', 'Orders\OrdersController@index');
                 Route::get('/actions', 'Orders\OrdersController@getActions');
+
+                // Order stages for the panel. Before the {marketplace_orders} routes.
+                Route::get('/{marketplace_orders}/timeline', 'Orders\OrdersController@timeline');
+                Route::post('/{marketplace_orders}/transition', 'Orders\OrdersController@transition');
 
                 Route::get('{marketplace_orders}/tags ', 'Orders\OrdersController@tags');
                 Route::post('{marketplace_orders}/tags ', 'Orders\OrdersController@saveTags');
@@ -253,22 +273,22 @@ Route::prefix('marketplace')->group(
 
         Route::prefix('order-status-history')->group(
             function () {
-                Route::get('/', 'OrderStatusHistory\OrderStatusHistoryController@index');
-                Route::get('/actions', 'OrderStatusHistory\OrderStatusHistoryController@getActions');
+                Route::get('/', 'OrderStatusHistories\OrderStatusHistoriesController@index');
+                Route::get('/actions', 'OrderStatusHistories\OrderStatusHistoriesController@getActions');
 
-                Route::get('{marketplace_order_status_history}/tags ', 'OrderStatusHistory\OrderStatusHistoryController@tags');
-                Route::post('{marketplace_order_status_history}/tags ', 'OrderStatusHistory\OrderStatusHistoryController@saveTags');
-                Route::get('{marketplace_order_status_history}/addresses ', 'OrderStatusHistory\OrderStatusHistoryController@addresses');
-                Route::post('{marketplace_order_status_history}/addresses ', 'OrderStatusHistory\OrderStatusHistoryController@saveAddresses');
+                Route::get('{marketplace_order_status_history}/tags ', 'OrderStatusHistories\OrderStatusHistoriesController@tags');
+                Route::post('{marketplace_order_status_history}/tags ', 'OrderStatusHistories\OrderStatusHistoriesController@saveTags');
+                Route::get('{marketplace_order_status_history}/addresses ', 'OrderStatusHistories\OrderStatusHistoriesController@addresses');
+                Route::post('{marketplace_order_status_history}/addresses ', 'OrderStatusHistories\OrderStatusHistoriesController@saveAddresses');
 
-                Route::get('/{marketplace_order_status_history}/{subObjects}', 'OrderStatusHistory\OrderStatusHistoryController@relatedObjects');
-                Route::get('/{marketplace_order_status_history}', 'OrderStatusHistory\OrderStatusHistoryController@show');
+                Route::get('/{marketplace_order_status_history}/{subObjects}', 'OrderStatusHistories\OrderStatusHistoriesController@relatedObjects');
+                Route::get('/{marketplace_order_status_history}', 'OrderStatusHistories\OrderStatusHistoriesController@show');
 
-                Route::post('/', 'OrderStatusHistory\OrderStatusHistoryController@store');
-                Route::post('/{marketplace_order_status_history}/do/{action}', 'OrderStatusHistory\OrderStatusHistoryController@doAction');
+                Route::post('/', 'OrderStatusHistories\OrderStatusHistoriesController@store');
+                Route::post('/{marketplace_order_status_history}/do/{action}', 'OrderStatusHistories\OrderStatusHistoriesController@doAction');
 
-                Route::patch('/{marketplace_order_status_history}', 'OrderStatusHistory\OrderStatusHistoryController@update');
-                Route::delete('/{marketplace_order_status_history}', 'OrderStatusHistory\OrderStatusHistoryController@destroy');
+                Route::patch('/{marketplace_order_status_history}', 'OrderStatusHistories\OrderStatusHistoriesController@update');
+                Route::delete('/{marketplace_order_status_history}', 'OrderStatusHistories\OrderStatusHistoriesController@destroy');
             }
         );
 
