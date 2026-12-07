@@ -33,6 +33,12 @@ Route::prefix('marketplace')->group(
                 Route::get('/{marketplace_markets}/impact', 'Markets\MarketsController@impact');
                 Route::post('/{marketplace_markets}/move-products', 'Markets\MarketsController@moveProducts');
 
+                // Website connection (leo4#1480). The public side is served by the app under /public, by key only.
+                Route::get('/{marketplace_markets}/website', 'Markets\MarketsController@website');
+                Route::match(['put', 'patch'], '/{marketplace_markets}/website', 'Markets\MarketsController@saveWebsite');
+                Route::post('/{marketplace_markets}/website/rotate-key', 'Markets\MarketsController@rotateWebsiteKey');
+                Route::delete('/{marketplace_markets}/website', 'Markets\MarketsController@disconnectWebsite');
+
                 Route::get('{marketplace_markets}/tags ', 'Markets\MarketsController@tags');
                 Route::post('{marketplace_markets}/tags ', 'Markets\MarketsController@saveTags');
                 Route::get('{marketplace_markets}/addresses ', 'Markets\MarketsController@addresses');

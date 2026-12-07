@@ -23,6 +23,15 @@ return [
     'images' => [
         'max_kb' => (int) env('MARKETPLACE_IMAGES_MAX_KB', 10240),
     ],
+    // Market <-> seller website connection (leo4#1480). public_url is the address the website endpoints are served
+    // at (the panel shows the feed / widget links built from it); cache_seconds is how long a page of a market's
+    // products is cached, so a price change reaches the website within that time. The XML feed (up to 5000 products
+    // a page, read by feed crawlers a few times a day) is cached for feed_cache_seconds.
+    'website' => [
+        'public_url' => env('MARKETPLACE_WEBSITE_PUBLIC_URL'),
+        'cache_seconds' => (int) env('MARKETPLACE_WEBSITE_CACHE_SECONDS', 60),
+        'feed_cache_seconds' => (int) env('MARKETPLACE_WEBSITE_FEED_CACHE_SECONDS', 900),
+    ],
     'schedule' => [
         'enabled' => env('MARKETPLACE_SCHEDULE_ENABLED', false),
         'cron' => env('MARKETPLACE_SCHEDULE_CRON', '*/30 * * * * *'),

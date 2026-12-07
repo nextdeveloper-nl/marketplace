@@ -186,4 +186,51 @@ class MarketsController extends AbstractController
         return response()->json(['data' => \NextDeveloper\Marketplace\Services\MarketLifecycleService::moveProducts($ref, $validated['target_market_id'])]);
     }
 
+    /**
+     * The market's website connection (leo4#1480): website address, public key and the ready-to-copy endpoints.
+     *
+     * @throws \NextDeveloper\Commons\Exceptions\NotAllowedException|\NextDeveloper\Commons\Exceptions\NotFoundException
+     */
+    public function website($ref)
+    {
+        return response()->json(['data' => \NextDeveloper\Marketplace\Services\MarketWebsiteService::connection($ref)]);
+    }
+
+    /**
+     * Connects the market to a website or changes the connection; the key is created once and kept.
+     *
+     * @throws \NextDeveloper\Commons\Exceptions\NotAllowedException|\NextDeveloper\Commons\Exceptions\NotFoundException
+     */
+    public function saveWebsite($ref, \NextDeveloper\Marketplace\Http\Requests\Markets\MarketWebsiteRequest $request)
+    {
+        $validated = $request->validated();
+
+        return response()->json(['data' => \NextDeveloper\Marketplace\Services\MarketWebsiteService::connect(
+            $ref,
+            $validated['website_url'],
+            $validated['product_url_template'] ?? null,
+            $validated['allowed_origins'] ?? []
+        )]);
+    }
+
+    /**
+     * Replaces the website key; the old key stops working at once.
+     *
+     * @throws \NextDeveloper\Commons\Exceptions\NotAllowedException|\NextDeveloper\Commons\Exceptions\NotFoundException
+     */
+    public function rotateWebsiteKey($ref)
+    {
+        return response()->json(['data' => \NextDeveloper\Marketplace\Services\MarketWebsiteService::rotateKey($ref)]);
+    }
+
+    /**
+     * Disconnects the website: the key stops working and the settings are cleared.
+     *
+     * @throws \NextDeveloper\Commons\Exceptions\NotAllowedException|\NextDeveloper\Commons\Exceptions\NotFoundException
+     */
+    public function disconnectWebsite($ref)
+    {
+        return response()->json(['data' => \NextDeveloper\Marketplace\Services\MarketWebsiteService::disconnect($ref)]);
+    }
+
 }
