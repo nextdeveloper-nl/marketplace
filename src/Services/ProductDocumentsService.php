@@ -8,6 +8,7 @@ use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use League\Flysystem\FilesystemException;
 use NextDeveloper\Commons\Common\Enums\GenericErrorCodes;
 use NextDeveloper\Commons\Database\Models\Media;
 use NextDeveloper\Commons\Exceptions\NotAllowedException;
@@ -78,15 +79,25 @@ class ProductDocumentsService
         $disk = self::disk();
         $previous = self::query($product)->get()->filter(fn (Media $media) => self::typeOf($media) === $type);
 
-        $media = MediaService::create([
-            'file' => $file,
-            'object_type' => Products::class,
-            'object_id' => $product->id,
-            'collection_name' => self::COLLECTION,
-            'name' => $name ?: pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME),
-            'tags' => [self::TAG, $type],
-            'storage' => $disk,
-        ]);
+        try {
+            $media = MediaService::create([
+                'file' => $file,
+                'object_type' => Products::class,
+                'object_id' => $product->id,
+                'collection_name' => self::COLLECTION,
+                'name' => $name ?: pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME),
+                'tags' => [self::TAG, $type],
+                'storage' => $disk,
+            ]);
+        } catch (FilesystemException|\Aws\Exception\AwsException $e) {
+            Log::error(__METHOD__.' - the document could not be written to its disk', [
+                'disk' => $disk,
+                'product' => $product->uuid,
+                'error' => $e->getMessage(),
+            ]);
+
+            self::unavailable('The document could not be stored right now. Please try again later.');
+        }
 
         // MediaService::create() replaces custom_properties with the storage details; the type is added after.
         $media = Media::where('uuid', $media->uuid)->first();
@@ -213,15 +224,55 @@ class ProductDocumentsService
     private static function disk(): string
     {
         $disk = (string) config('marketplace.documents.disk');
+        $problem = self::storageProblem($disk, config('filesystems.disks.'.$disk));
 
-        if (in_array($disk, self::PUBLIC_STORAGE_KEYWORDS, true) || ! config('filesystems.disks.'.$disk)) {
-            throw new HttpResponseException(response()->json([
-                'message' => 'Product documents cannot be stored on this installation yet: no storage is configured for them.',
-                'code' => GenericErrorCodes::VALIDATION_FAILED,
-            ], 503));
+        if ($problem) {
+            Log::error(__METHOD__.' - product documents have no usable storage', ['disk' => $disk, 'problem' => $problem]);
+
+            self::unavailable('Product documents cannot be stored on this installation yet: no storage is configured for them.');
         }
 
         return $disk;
+    }
+
+    /**
+     * Why the named disk cannot hold product documents, or null when it can. Pure, so it can be tested without
+     * a filesystem: $diskConfig is the disk's entry in config/filesystems.php.
+     *
+     * An S3 disk is only usable with a bucket and credentials: an S3 disk whose bucket env is empty (the disk
+     * exists in config/filesystems.php on every install) used to pass this check and fail on write with a 500.
+     *
+     * @param  array<string, mixed>|null  $diskConfig
+     */
+    public static function storageProblem(string $disk, mixed $diskConfig): ?string
+    {
+        if (in_array($disk, self::PUBLIC_STORAGE_KEYWORDS, true)) {
+            return $disk === ''
+                ? 'marketplace.documents.disk (MARKETPLACE_DOCUMENTS_DISK) is not set'
+                : "'{$disk}' is a public storage keyword, not a private disk";
+        }
+
+        if (! is_array($diskConfig) || $diskConfig === []) {
+            return "the disk '{$disk}' is not defined in config/filesystems.php";
+        }
+
+        if (($diskConfig['driver'] ?? null) === 's3') {
+            foreach (['bucket', 'key', 'secret'] as $setting) {
+                if (blank($diskConfig[$setting] ?? null)) {
+                    return "the S3 disk '{$disk}' has no {$setting}";
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private static function unavailable(string $message): never
+    {
+        throw new HttpResponseException(response()->json([
+            'message' => $message,
+            'code' => GenericErrorCodes::VALIDATION_FAILED,
+        ], 503));
     }
 
     private static function purge(Media $media): void
