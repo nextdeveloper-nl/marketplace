@@ -75,8 +75,15 @@ Route::prefix('marketplace')->group(
                 Route::get('/', 'Products\ProductsController@index');
                 Route::get('/actions', 'Products\ProductsController@getActions');
 
+                // CSV import / export of a market's products (leo4#1479). Before the {marketplace_products} routes.
+                Route::get('/csv/template', 'ProductsCsv\ProductsCsvController@template');
+                Route::get('/csv/columns', 'ProductsCsv\ProductsCsvController@columns');
+                Route::get('/csv/export', 'ProductsCsv\ProductsCsvController@export');
+                Route::post('/csv/import', 'ProductsCsv\ProductsCsvController@import');
+                Route::get('/csv/imports/{importId}', 'ProductsCsv\ProductsCsvController@status');
+
                 // Lifecycle for the panel (archive / restore / impact / stats). Before the {marketplace_products} routes.
-                Route::get('/stats', 'Products\ProductsController@stats');
+                Route::get('/stats','Products\ProductsController@stats');
                 Route::get('/trash', 'Products\ProductsController@trash');
                 Route::get('/{marketplace_products}/impact', 'Products\ProductsController@impact');
                 Route::post('/{marketplace_products}/lifecycle', 'Products\ProductsController@lifecycle');
