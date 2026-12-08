@@ -84,6 +84,76 @@ class ProductImagesService
     }
 
     /**
+     * urlsFor() for many products of one account at once (leo4#1479, the CSV export): product id => URLs in
+     * display order. Products without an image are left out.
+     *
+     * @param  array<int, int>  $productIds
+     * @return array<int, array<int, string>>
+     */
+    public static function urlsByProduct(array $productIds, int $accountId): array
+    {
+        if (! $productIds) {
+            return [];
+        }
+
+        $urls = [];
+
+        foreach (array_chunk($productIds, 1000) as $chunk) {
+            Media::withoutGlobalScopes()
+                ->where('object_type', Products::class)
+                ->whereIn('object_id', $chunk)
+                ->where('iam_account_id', $accountId)
+                ->where('collection_name', self::COLLECTION)
+                ->whereNull('deleted_at')
+                ->whereNotNull('cdn_url')
+                ->orderBy('order_column')
+                ->orderBy('id')
+                ->get(['object_id', 'cdn_url'])
+                ->each(function ($media) use (&$urls) {
+                    $urls[(int) $media->object_id][] = $media->cdn_url;
+                });
+        }
+
+        return $urls;
+    }
+
+    /**
+     * hasImage() for many products of one account at once (leo4#1479): the ids of those with at least one image.
+     *
+     * @param  array<int, int>  $productIds
+     * @return array<int, int>
+     */
+    public static function productIdsWithImages(array $productIds, int $accountId): array
+    {
+        if (! $productIds) {
+            return [];
+        }
+
+        $ids = [];
+
+        foreach (array_chunk($productIds, 1000) as $chunk) {
+            $ids = array_merge($ids, Media::withoutGlobalScopes()
+                ->where('object_type', Products::class)
+                ->whereIn('object_id', $chunk)
+                ->where('iam_account_id', $accountId)
+                ->whereNull('deleted_at')
+                ->where(function ($query) {
+                    $query->where('collection_name', self::COLLECTION)
+                        ->orWhere(function ($legacy) {
+                            $legacy->where(fn ($none) => $none->whereNull('collection_name')->orWhere('collection_name', ''))
+                                ->where('mime_type', 'like', 'image%');
+                        });
+                })
+                ->distinct()
+                ->pluck('object_id')
+                ->map(fn ($id) => (int) $id)
+                ->all());
+        }
+
+        return $ids;
+    }
+
+    /**
      * Cover image address for list views, so a client does not need include=media just for a thumbnail.
      * Null when the product has no image. Files are referenced, not hosted, so there are no resized variants:
      * the URL is the customer's own (their CDN or S3 bucket) and is served as it is.
