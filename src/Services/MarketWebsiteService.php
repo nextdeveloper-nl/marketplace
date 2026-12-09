@@ -12,10 +12,10 @@ use NextDeveloper\Commons\Database\Models\Media;
 use NextDeveloper\Commons\Exceptions\NotAllowedException;
 use NextDeveloper\Commons\Exceptions\NotFoundException;
 use NextDeveloper\IAM\Database\Scopes\AuthorizationScope;
-use NextDeveloper\IAM\Helpers\UserHelper;
 use NextDeveloper\Marketplace\Database\Models\Markets;
 use NextDeveloper\Marketplace\Database\Models\ProductCatalogs;
 use NextDeveloper\Marketplace\Database\Models\Products;
+use NextDeveloper\Marketplace\Helpers\MarketAccess;
 use NextDeveloper\Marketplace\Helpers\MarketWebsite;
 
 /**
@@ -538,7 +538,7 @@ class MarketWebsiteService
             throw new NotFoundException('Market not found.');
         }
 
-        if ((int) $market->iam_account_id !== (int) UserHelper::currentAccount()->id || ! UserHelper::can($operation, $market)) {
+        if (! MarketAccess::allows($market, $operation)) {
             throw new NotAllowedException('You are not allowed to change this market.');
         }
 
