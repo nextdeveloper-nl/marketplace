@@ -66,6 +66,24 @@ final class MarketWebsite
     }
 
     /**
+     * Whether a seller typed a usable website address: an http(s) address of a real host (a domain with a
+     * letter TLD, localhost or an IP) with nothing after the host and port but an optional trailing slash.
+     * Refuses glued or partial input such as "https://shop.comhttps://www.shop.com" or "https://shop.com/store".
+     */
+    public static function isWebsiteAddress(?string $url): bool
+    {
+        if (! self::isCleanAddress($url)) {
+            return false;
+        }
+
+        $origin = self::originOf($url);
+
+        return $origin !== null
+            && strtolower(rtrim(trim($url), '/')) === $origin
+            && self::isRealHost((string) parse_url(trim($url), PHP_URL_HOST));
+    }
+
+    /**
      * Every origin allowed to call the website endpoints from a browser: the website itself, its www / bare twin,
      * and the extra origins the seller listed (staging sites, a second domain).
      *
@@ -197,8 +215,35 @@ final class MarketWebsite
      */
     public static function isValidProductUrlTemplate(?string $template): bool
     {
-        return self::hasPlaceholder($template)
-            && self::originOf(str_replace(['{slug}', '{id}'], 'x', $template)) !== null;
+        if (! self::hasPlaceholder($template) || ! self::isCleanAddress($template)) {
+            return false;
+        }
+
+        $address = str_replace(['{slug}', '{id}'], 'x', $template);
+
+        return self::originOf($address) !== null && self::isRealHost((string) parse_url(trim($address), PHP_URL_HOST));
+    }
+
+    /**
+     * No whitespace inside and exactly one "://", so two addresses pasted into one field are refused.
+     */
+    private static function isCleanAddress(?string $url): bool
+    {
+        return is_string($url)
+            && preg_match('/\s/', trim($url)) === 0
+            && substr_count($url, '://') === 1;
+    }
+
+    private static function isRealHost(string $host): bool
+    {
+        $host = strtolower(trim($host, '[]'));
+
+        if ($host === 'localhost' || filter_var($host, FILTER_VALIDATE_IP) !== false) {
+            return true;
+        }
+
+        return filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) !== false
+            && preg_match('/\.[a-z]{2,63}\z/', $host) === 1;
     }
 
     private static function hasPlaceholder(?string $template): bool

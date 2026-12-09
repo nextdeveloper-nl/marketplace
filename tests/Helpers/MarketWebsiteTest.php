@@ -179,6 +179,35 @@ class MarketWebsiteTest extends TestCase
         $this->assertFalse(MarketWebsite::isValidProductUrlTemplate('https://shop.example.com/products'));
         $this->assertFalse(MarketWebsite::isValidProductUrlTemplate('javascript:{slug}'));
         $this->assertFalse(MarketWebsite::isValidProductUrlTemplate(null));
+        $this->assertFalse(MarketWebsite::isValidProductUrlTemplate('https://shop.comhttps://www.shop.com/products/{slug}'));
+        $this->assertFalse(MarketWebsite::isValidProductUrlTemplate('https://shop/products/{slug}'));
+        $this->assertFalse(MarketWebsite::isValidProductUrlTemplate('https://shop.example.com/products/ {slug}'));
+    }
+
+    public function test_website_address_is_only_scheme_host_and_port(): void
+    {
+        $this->assertTrue(MarketWebsite::isWebsiteAddress('https://www.plusclouds.com'));
+        $this->assertTrue(MarketWebsite::isWebsiteAddress(' https://Shop.Example.com/ '));
+        $this->assertTrue(MarketWebsite::isWebsiteAddress('https://shop.example.com.tr'));
+        $this->assertTrue(MarketWebsite::isWebsiteAddress('http://localhost:3000'));
+        $this->assertTrue(MarketWebsite::isWebsiteAddress('http://127.0.0.1:8080/'));
+        $this->assertTrue(MarketWebsite::isWebsiteAddress('https://xn--bcher-kva.example'));
+
+        // two addresses glued together (prefilled field + typed address)
+        $this->assertFalse(MarketWebsite::isWebsiteAddress('https://plusclouds.comhttps://www.plusclouds.com'));
+        $this->assertFalse(MarketWebsite::isWebsiteAddress('https://plusclouds.com https://www.plusclouds.com'));
+        $this->assertFalse(MarketWebsite::isWebsiteAddress('https://shop.example.com/store'));
+        $this->assertFalse(MarketWebsite::isWebsiteAddress('https://shop.example.com/?ref=1'));
+        $this->assertFalse(MarketWebsite::isWebsiteAddress('https://shop.example.com#top'));
+        $this->assertFalse(MarketWebsite::isWebsiteAddress('https://shop'));
+        $this->assertFalse(MarketWebsite::isWebsiteAddress('https://shop.123'));
+        $this->assertFalse(MarketWebsite::isWebsiteAddress('https://-shop.example.com'));
+        $this->assertFalse(MarketWebsite::isWebsiteAddress('https://shop_example.com'));
+        $this->assertFalse(MarketWebsite::isWebsiteAddress('shop.example.com'));
+        $this->assertFalse(MarketWebsite::isWebsiteAddress('ftp://shop.example.com'));
+        $this->assertFalse(MarketWebsite::isWebsiteAddress('https://user:pass@shop.example.com'));
+        $this->assertFalse(MarketWebsite::isWebsiteAddress(''));
+        $this->assertFalse(MarketWebsite::isWebsiteAddress(null));
     }
 
     /**
