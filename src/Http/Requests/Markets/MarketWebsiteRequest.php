@@ -17,8 +17,8 @@ class MarketWebsiteRequest extends AbstractFormRequest
     public function rules(): array
     {
         $httpAddress = function (string $attribute, mixed $value, Closure $fail): void {
-            if (MarketWebsite::originOf(is_string($value) ? $value : null) === null) {
-                $fail('Enter a website address starting with https:// (or http://).');
+            if (! MarketWebsite::isWebsiteAddress(is_string($value) ? $value : null)) {
+                $fail('Enter only the website address, like https://shop.example.com (nothing after the domain).');
             }
         };
 
@@ -26,7 +26,7 @@ class MarketWebsiteRequest extends AbstractFormRequest
             'website_url' => ['required', 'string', 'max:500', $httpAddress],
             'product_url_template' => ['nullable', 'string', 'max:500', function (string $attribute, mixed $value, Closure $fail): void {
                 if ($value !== null && $value !== '' && ! MarketWebsite::isValidProductUrlTemplate($value)) {
-                    $fail('The product page address must start with https:// and contain {slug} or {id}.');
+                    $fail('The product page address must be one https:// address on a real domain and contain {slug} or {id}.');
                 }
             }],
             'allowed_origins' => ['nullable', 'array', 'max:'.MarketWebsite::MAX_EXTRA_ORIGINS],
