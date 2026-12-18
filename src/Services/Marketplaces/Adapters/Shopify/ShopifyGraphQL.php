@@ -368,6 +368,24 @@ class ShopifyGraphQL
     GQL;
 
     /**
+     * Create a product with its options and variants in one call (synchronous, so the variant ids come back).
+     * Only ever used for a local product that has no counterpart on the shop; see ShopifyProductCreateService.
+     */
+    public const PRODUCT_SET = <<<'GQL'
+    mutation ProductSet($input: ProductSetInput!, $synchronous: Boolean!) {
+      productSet(input: $input, synchronous: $synchronous) {
+        product {
+          id
+          title
+          status
+          variants(first: 250) { edges { node { id sku inventoryItem { id } } } }
+        }
+        userErrors { field message code }
+      }
+    }
+    GQL;
+
+    /**
      * Attach new images to a product. Add-only: existing Shopify media is never replaced or removed, which is why
      * this is allowed while PRODUCT_PUSH deliberately leaves images alone. Shopify downloads each URL itself.
      */
