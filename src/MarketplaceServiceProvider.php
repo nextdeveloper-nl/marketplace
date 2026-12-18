@@ -8,6 +8,7 @@ use NextDeveloper\Commons\AbstractServiceProvider;
 use NextDeveloper\Marketplace\Console\Commands\EbaySearchCommand;
 use NextDeveloper\Marketplace\Console\Commands\FetchProviderOrdersCommand;
 use NextDeveloper\Marketplace\Console\Commands\IdeasoftProbeCommand;
+use NextDeveloper\Marketplace\Console\Commands\CreateShopifyProductsCommand;
 use NextDeveloper\Marketplace\Console\Commands\PushShopifyCommand;
 use NextDeveloper\Marketplace\Console\Commands\ShopifyStatusCommand;
 use NextDeveloper\Marketplace\Console\Commands\SyncEbayCommand;
@@ -122,6 +123,7 @@ class MarketplaceServiceProvider extends AbstractServiceProvider
                 SyncShopifyCommand::class,
                 ShopifyWebhooksCommand::class,
                 PushShopifyCommand::class,
+                CreateShopifyProductsCommand::class,
                 ShopifyStatusCommand::class,
                 EbaySearchCommand::class,
                 IdeasoftProbeCommand::class,

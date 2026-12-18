@@ -473,6 +473,102 @@ class ShopifyAdapter implements CustomerSyncAdapter, FulfillmentAdapter, Invento
     /**
      * @return array<string, mixed>
      */
+    public function createProduct(Products $product, \Illuminate\Support\Collection $catalogs, string $status = 'DRAFT', array $imageUrls = []): array
+    {
+        $this->assertPushAllowed('products');
+        $this->assertProductCreateApproved();
+
+        $locationId = $this->locationId();
+
+        // One option, "Title", whose values are the catalog entry names: every catalog entry is one variant.
+        $values = [];
+        $variants = [];
+
+        foreach ($catalogs as $catalog) {
+            $values[] = ['name' => (string) $catalog->name];
+            $variants[] = [
+                'optionValues' => [['optionName' => 'Title', 'name' => (string) $catalog->name]],
+                'sku' => trim((string) $catalog->sku),
+                'price' => number_format((float) $catalog->price, 2, '.', ''),
+                'inventoryItem' => ['tracked' => true],
+                'inventoryQuantities' => [[
+                    'locationId' => $locationId,
+                    'name' => 'available',
+                    'quantity' => max(0, (int) $catalog->quantity_in_inventory),
+                ]],
+            ];
+        }
+
+        $input = [
+            'title' => (string) $product->name,
+            'descriptionHtml' => (string) ($product->description ?? ''),
+            'status' => strtoupper($status) === 'ACTIVE' ? 'ACTIVE' : 'DRAFT',
+            'productOptions' => [['name' => 'Title', 'values' => $values]],
+            'variants' => $variants,
+        ];
+
+        $tags = $product->tags;
+
+        if (is_array($tags) && $tags !== []) {
+            $input['tags'] = array_values($tags);
+        }
+
+        if ($imageUrls !== []) {
+            $input['files'] = array_map(fn ($url) => ['originalSource' => $url, 'contentType' => 'IMAGE'], $imageUrls);
+        }
+
+        $data = $this->client->mutate(
+            ShopifyGraphQL::PRODUCT_SET,
+            ['input' => $input, 'synchronous' => true],
+            $this->idempotencyKey('product-create', (string) $product->id, md5(json_encode($input) ?: ''))
+        );
+
+        $errors = (array) data_get($data, 'productSet.userErrors', []);
+
+        if ($errors !== []) {
+            throw new \RuntimeException('Shopify refused to create the product: '.json_encode($errors));
+        }
+
+        $id = data_get($data, 'productSet.product.id');
+
+        if (! $id) {
+            throw new \RuntimeException('Shopify accepted the product but returned no id.');
+        }
+
+        return ['created' => true, 'external_id' => (string) $id, 'status' => data_get($data, 'productSet.product.status')];
+    }
+
+    /**
+     * The three-letter currency the shop sells in. Prices carry no currency of their own on Shopify.
+     */
+    public function shopCurrency(): ?string
+    {
+        $code = data_get($this->client->query('query { shop { currencyCode } }'), 'shop.currencyCode');
+
+        return is_string($code) && $code !== '' ? strtoupper($code) : null;
+    }
+
+    /**
+     * Creating products on the shop is a separate, stronger approval than updating them: it needs its own reviewed
+     * dry-run. Without it nothing is ever created.
+     *
+     * @throws \LogicException
+     */
+    private function assertProductCreateApproved(): void
+    {
+        if (data_get($this->provider->getApiConfigArray(), 'product_create.approved_at') === null) {
+            throw new \LogicException(sprintf(
+                'Product creation is not approved for provider %s. Review it first: '
+                .'marketplace:create-shopify-products --provider=%d --dry-run, then --approve.',
+                $this->provider->uuid,
+                $this->provider->id
+            ));
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
     public function pushCatalog(ProductCatalogs $catalog): array
     {
         $this->assertPushAllowed('products');
