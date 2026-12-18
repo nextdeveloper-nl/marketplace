@@ -211,6 +211,13 @@ class ShopifyProductCreateService
         $remoteBySku = collect($n['variants'])->keyBy(fn ($v) => mb_strtolower(trim((string) $v['sku'])));
         $applier = $this->service->applier();
 
+        // Mark the product as locally originated BEFORE anything can apply the shop's view onto it: the pull and the
+        // webhooks would otherwise move it to the connection's market, deactivate it (DRAFT) and rewrite its catalog.
+        $metadata = is_array($product->metadata) ? $product->metadata : [];
+        $metadata['shopify']['origin'] = 'local';
+        $product->metadata = $metadata;
+        $product->saveQuietly();
+
         $applier->linkProduct($product, $n);
 
         $linked = 0;

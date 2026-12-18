@@ -97,6 +97,10 @@ class ShopifyApplyService
             ? Products::withoutGlobalScope(AuthorizationScope::class)->withoutGlobalScope(LimitScope::class)->find($mapping->marketplace_product_id)
             : null;
 
+        // A product that began life locally (see ShopifyProductCreateService) keeps its market, visibility, active
+        // flag and ownership: Shopify's DRAFT status or the connection's market must never move it out of its listing.
+        $localOrigin = $product !== null && self::isLocalOrigin($product);
+
         $attributes = [
             'name' => (string) $n['name'],
             'description' => (string) ($n['description'] ?? ''),
@@ -117,6 +121,23 @@ class ShopifyApplyService
                 ],
             ],
         ];
+
+        if ($localOrigin) {
+            unset(
+                $attributes['is_active'],
+                $attributes['is_public'],
+                $attributes['marketplace_market_id'],
+                $attributes['marketplace_provider_id'],
+                $attributes['iam_account_id'],
+                $attributes['iam_user_id']
+            );
+
+            // Merge instead of replace, so the origin marker and anything else recorded survives.
+            $attributes['metadata'] = array_replace_recursive(
+                is_array($product->metadata) ? $product->metadata : [],
+                $attributes['metadata']
+            );
+        }
 
         $outcome = self::UPDATED;
 
@@ -166,6 +187,14 @@ class ShopifyApplyService
     /**
      * @param  array<string, mixed>  $variant
      */
+    /**
+     * Whether this product was created from a local record (ShopifyProductCreateService), not pulled from the shop.
+     */
+    public static function isLocalOrigin(Products $product): bool
+    {
+        return data_get($product->metadata, 'shopify.origin') === 'local';
+    }
+
     public function applyVariant(Products $product, array $variant, string $productName): string
     {
         $mapping = ProductCatalogMappings::withoutGlobalScope(AuthorizationScope::class)->withoutGlobalScope(LimitScope::class)
@@ -248,6 +277,20 @@ class ShopifyApplyService
          */
         if ($isNew) {
             $attributes['quantity_in_inventory'] = (int) $variant['quantity_in_inventory'];
+        }
+
+        // An existing catalog entry of a locally-created product keeps its own name, currency, visibility and
+        // ownership; only what Shopify genuinely owns (price, SKU, options) comes across, merged into args.
+        if (! $isNew && self::isLocalOrigin($product)) {
+            unset(
+                $attributes['name'],
+                $attributes['common_currency_id'],
+                $attributes['is_public'],
+                $attributes['iam_account_id'],
+                $attributes['iam_user_id']
+            );
+
+            $attributes['args'] = array_replace_recursive(is_array($catalog->args) ? $catalog->args : [], $attributes['args']);
         }
 
         $catalog->fill($attributes);
