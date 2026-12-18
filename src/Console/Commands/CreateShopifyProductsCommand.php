@@ -29,7 +29,7 @@ class CreateShopifyProductsCommand extends Command
     protected $signature = 'marketplace:create-shopify-products
                             {--provider= : The Shopify provider (id or uuid). Required}
                             {--market= : Local market whose products are created. Defaults to the provider\'s market}
-                            {--limit=25 : Most products to create in one run}
+                            {--limit= : Most products to look at (dry-run) or create (default 25 when creating)}
                             {--publish : Create as ACTIVE (publicly visible) instead of DRAFT}
                             {--dry-run : Report what would be created without writing}
                             {--approve : Allow creating products for this provider, after reviewing a dry-run}
@@ -68,7 +68,9 @@ class CreateShopifyProductsCommand extends Command
 
         $marketId = (int) ($this->option('market') ?: $provider->marketplace_market_id);
         $dryRun = (bool) $this->option('dry-run');
-        $limit = max(1, (int) $this->option('limit'));
+        $given = $this->option('limit');
+        $limit = $given !== null && $given !== '' ? max(1, (int) $given) : null;
+        $createLimit = $limit ?? self::DEFAULT_LIMIT;
         $status = $this->option('publish') ? 'ACTIVE' : 'DRAFT';
 
         if (! $dryRun && data_get($provider->getApiConfigArray(), 'product_create.approved_at') === null) {
@@ -83,11 +85,11 @@ class CreateShopifyProductsCommand extends Command
 
         $creator = new ShopifyProductCreateService(new ShopifyService($provider));
 
-        // A dry-run looks at the whole market, so what it reports is what an approved run would face.
-        $candidates = $creator->candidates($marketId, $dryRun ? null : $limit);
+        // A dry-run looks at the whole market unless --limit samples it; each product costs one SKU lookup on the shop.
+        $candidates = $creator->candidates($marketId, $dryRun ? $limit : $createLimit);
 
         $this->line("<info>{$provider->name}</info> (id {$provider->id}) — market {$marketId}, {$candidates->count()} unmapped product(s)"
-            .($dryRun ? ' [DRY-RUN]' : " — creating as {$status}, limit {$limit}"));
+            .($dryRun ? ' [DRY-RUN]' : " — creating as {$status}, limit {$createLimit}"));
 
         $created = $exists = $blocked = $failed = 0;
 
