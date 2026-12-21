@@ -8,10 +8,8 @@ use Illuminate\Support\Str;
 use NextDeveloper\IAM\Authorization\Roles\AbstractRole;
 use NextDeveloper\IAM\Authorization\Roles\IAuthorizationRole;
 use NextDeveloper\IAM\Database\Models\Users;
-use NextDeveloper\IAM\Database\Scopes\AuthorizationScope;
 use NextDeveloper\IAM\Helpers\UserHelper;
-use NextDeveloper\Marketplace\Database\Models\Markets;
-use NextDeveloper\Marketplace\Database\Models\Products;
+use NextDeveloper\Marketplace\Helpers\ProductVisibility;
 
 class MarketplaceSuccessManagerRole extends AbstractRole implements IAuthorizationRole
 {
@@ -34,28 +32,18 @@ class MarketplaceSuccessManagerRole extends AbstractRole implements IAuthorizati
     public function apply(Builder $builder, Model $model)
     {
         if($model->getTable() == 'marketplace_product_catalogs' || $model->getTable() == 'marketplace_product_catalogs_perspective') {
-            $publicProducts = Products::withoutGlobalScope(AuthorizationScope::class)
-                ->where('is_public', '=', 'true')
-                ->pluck('id');
+            $builder->where('iam_account_id', UserHelper::currentAccount()->id);
 
-            $builder->where([
-                'iam_account_id'    =>  UserHelper::currentAccount()->id
-            ])->orWhereIn('marketplace_product_id', $publicProducts)
-            ->where('is_public', true);
+            ProductVisibility::orPublicPlans($builder);
 
             return;
         }
 
-        //  If the request is a GET request, we will allow the user to see the public markets
+        //  Own products, plus the public ones of public markets
         if($model->getTable() == 'marketplace_products' || $model->getTable() == 'marketplace_products_perspective') {
-            $publicMarkets = Markets::withoutGlobalScope(AuthorizationScope::class)
-                ->where('is_public', '=', 'true')
-                ->pluck('id');
+            $builder->where('iam_account_id', UserHelper::currentAccount()->id);
 
-            $builder->where([
-                'iam_account_id'    =>  UserHelper::currentAccount()->id
-            ])->orWhereIn('marketplace_market_id', $publicMarkets)
-                ->where('is_active', true);
+            ProductVisibility::orPublicProducts($builder);
 
             return;
         }

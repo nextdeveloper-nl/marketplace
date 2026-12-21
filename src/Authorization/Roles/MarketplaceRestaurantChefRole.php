@@ -9,9 +9,8 @@ use NextDeveloper\CRM\Database\Models\AccountManagers;
 use NextDeveloper\IAM\Authorization\Roles\AbstractRole;
 use NextDeveloper\IAM\Authorization\Roles\IAuthorizationRole;
 use NextDeveloper\IAM\Database\Models\Users;
-use NextDeveloper\IAM\Database\Scopes\AuthorizationScope;
 use NextDeveloper\IAM\Helpers\UserHelper;
-use NextDeveloper\Marketplace\Database\Models\Markets;
+use NextDeveloper\Marketplace\Helpers\ProductVisibility;
 
 class MarketplaceRestaurantChefRole extends AbstractRole implements IAuthorizationRole
 {
@@ -32,18 +31,14 @@ class MarketplaceRestaurantChefRole extends AbstractRole implements IAuthorizati
      */
     public function apply(Builder $builder, Model $model)
     {
-        //  If the request is a GET request, we will allow the user to see the public markets
-
+        //  Own products, plus the public ones of public markets
         if($model->getTable() == 'marketplace_products' || $model->getTable() == 'marketplace_products_perspective') {
-            $publicMarkets = Markets::withoutGlobalScope(AuthorizationScope::class)
-                ->where('is_public', '=', 'true')
-                ->pluck('id');
-
             $builder->where([
                 'iam_account_id'    =>  UserHelper::currentAccount()->id,
                 'iam_user_id'       =>  UserHelper::me()->id
-            ])->orWhereIn('marketplace_market_id', $publicMarkets)
-            ->where('is_active', true);
+            ]);
+
+            ProductVisibility::orPublicProducts($builder);
 
             return;
         }
@@ -60,11 +55,9 @@ class MarketplaceRestaurantChefRole extends AbstractRole implements IAuthorizati
         }
 
         if($model->getTable() == 'marketplace_product_catalogs' || $model->getTable() == 'marketplace_product_catalogs_perspective') {
-            $builder->where([
-                'is_public' => true
-            ])->orWhere([
-                'iam_account_id' => UserHelper::currentAccount()->id,
-            ]);
+            $builder->where('iam_account_id', UserHelper::currentAccount()->id);
+
+            ProductVisibility::orPublicPlans($builder);
 
             return;
         }
