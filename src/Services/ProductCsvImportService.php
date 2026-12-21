@@ -283,7 +283,7 @@ class ProductCsvImportService
         $categories = [];
         if ($wantedCategories) {
             //  Through Categories' AuthorizationScope on purpose: a category the seller cannot use is "not found",
-            //  the same rule as the product form (ProductsService::assertCategoryUsable).
+            //  the same rule as the product form (ProductsService::resolveCategory).
             Categories::withoutGlobalScope(LimitScope::class)
                 ->where(fn ($q) => $q->whereIn(DB::raw('lower(name)'), $wantedCategories)->orWhereIn(DB::raw('lower(slug)'), $wantedCategories))
                 ->orderBy('id')
