@@ -23,7 +23,7 @@ class ProductDocumentsController extends AbstractController
 
     /**
      * POST /marketplace/products/{product}/documents  (multipart)
-     * Body: `type` (catalog | user_manual), `file` (PDF), optional `name`. Replaces the product's document of that type.
+     * Body: `type` (catalog, user_manual, or a policy: after_sales, support, refund_policy, eula), `file` (PDF), optional `name`. Replaces the product's document of that type.
      */
     public function store($ref, ProductDocumentsUploadRequest $request)
     {
