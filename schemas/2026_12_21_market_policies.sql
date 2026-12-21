@@ -1,7 +1,7 @@
 -- PostgreSQL
 -- leo4#1567: policies written once per market and inherited by its products.
 --
--- NOT APPLIED. Run by hand, once, on the shared DB. The package works without it: policy PDFs can be attached to a
+-- Applied to the shared production DB (leo_v4) on 2026-12-21; run by hand on any other installation. The package works without it: policy PDFs can be attached to a
 -- market and are inherited, only policy TEXTS on a market are refused (503) until these columns exist.
 -- No data change: the texts already on products stay where they are and count as that product's own version.
 -- No view changes: the market views do not return these columns.
