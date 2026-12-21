@@ -34,9 +34,9 @@ class ProductPublishingTest extends TestCase
         $this->assertFalse(ProductPublishing::turnsPublic(false, 'yes please'));
     }
 
-    public function test_documents_are_pdf_catalog_and_user_manual(): void
+    public function test_documents_are_pdf_catalog_user_manual_and_the_policies(): void
     {
-        $this->assertSame(['catalog', 'user_manual'], ProductDocumentsService::TYPES);
+        $this->assertSame(['catalog', 'user_manual', 'after_sales', 'support', 'refund_policy', 'eula'], ProductDocumentsService::TYPES);
         $this->assertSame('application/pdf', ProductDocumentsService::MIME_TYPE);
     }
 

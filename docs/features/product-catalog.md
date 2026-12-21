@@ -32,6 +32,18 @@ A catalog row also carries `stock_status` (`in_stock`, `out_of_stock`, `in_trans
 
 A catalog row says what it sells in `offering_type` (`sale`, `short_term_rental`, `long_term_rental` = Robot-as-a-Service, `service`) and how often its price is charged in `billing_period` (`one_time`, `day`, `week`, `month`, `year`). Rentals can set `min_rental_duration` / `max_rental_duration`, counted in billing periods. An offering type saved without a period gets a default (sale = one_time, short term rental = day, long term rental = month, service = day). A sale is always one_time and a rental never is (`ProductOfferings::planErrors`, checked on save). These are recorded only: quotes and invoices do not multiply by the period yet.
 
+## Policies: market defaults and product overrides
+
+After-sales introduction, support content, refund policy and EULA are written once per market and used by every product in it (leo4#1567). Each is a text and/or one PDF. A product that has its own text **or** its own PDF for a policy uses its own version of that policy, whole; otherwise the market's applies, whole.
+
+- **Which version applies is decided in one place**: `ProductPoliciesService::effective()` (rule: `MarketPolicies::resolve()`). Every buyer surface must read from it. The four text columns on `marketplace_products` hold only the product's own version, and so do the product transformers.
+- Products that already had these texts keep them: they count as the product's own version until they are cleared.
+- `GET /marketplace/products/{id}/policies` returns the four policies with `source` (`product`, `market` or null), `text` and `document`; the product's owner also gets `override` and `market_default`. `GET .../policies/{policy}/document` streams the PDF to anyone who can see the product. `DELETE .../policies/{policy}` drops the product's own text and PDF.
+- An override is written as before: the text with the product, the PDF with `POST /marketplace/products/{id}/documents` and the policy as `type`.
+- `GET|PUT /marketplace/markets/{id}/policies` and `POST|GET|DELETE /marketplace/markets/{id}/policies/{policy}/document` manage the market's. Only the account that owns the market can change them.
+- Policy names: `after_sales`, `support`, `refund_policy`, `eula`.
+- Market texts need `schemas/2026_12_21_market_policies.sql`; until it is run they are refused (503) and only PDFs can be attached.
+
 ## Mapping External Products
 
 `ProductMappings` and `ProductCatalogMappings` link an internal Product/ProductCatalog to its `external_product_id`/`external_catalog_id` on a specific Provider. This is the reconciliation table sync jobs read and write: when a Shopify webhook arrives for a product, the mapping table is how the module finds (or creates) the matching internal record, and vice versa when pushing a local price change out to Shopify. `MappingExternalProduct` (a helper, not a model) provides the lookup functions (`mapProductCatalog`, `mapMainProduct`, `mapOrderStatus`) used across the sync pipeline, logging a warning whenever an external ID can't be resolved to an internal record instead of failing the whole sync run.

@@ -39,6 +39,13 @@ Route::prefix('marketplace')->group(
                 Route::post('/{marketplace_markets}/website/rotate-key', 'Markets\MarketsController@rotateWebsiteKey');
                 Route::delete('/{marketplace_markets}/website', 'Markets\MarketsController@disconnectWebsite');
 
+                // Default policies of the market's products (leo4#1567). Before the {subObjects} catch-all.
+                Route::get('/{marketplace_markets}/policies', 'Policies\MarketPoliciesController@index');
+                Route::match(['put', 'patch'], '/{marketplace_markets}/policies', 'Policies\MarketPoliciesController@update');
+                Route::get('/{marketplace_markets}/policies/{policy}/document', 'Policies\MarketPoliciesController@document');
+                Route::post('/{marketplace_markets}/policies/{policy}/document', 'Policies\MarketPoliciesController@storeDocument');
+                Route::delete('/{marketplace_markets}/policies/{policy}/document', 'Policies\MarketPoliciesController@destroyDocument');
+
                 Route::get('{marketplace_markets}/tags ', 'Markets\MarketsController@tags');
                 Route::post('{marketplace_markets}/tags ', 'Markets\MarketsController@saveTags');
                 Route::get('{marketplace_markets}/addresses ', 'Markets\MarketsController@addresses');
@@ -117,6 +124,11 @@ Route::prefix('marketplace')->group(
                 Route::post('/{marketplace_products}/documents', 'ProductDocuments\ProductDocumentsController@store');
                 Route::get('/{marketplace_products}/documents/{document}/download', 'ProductDocuments\ProductDocumentsController@download');
                 Route::delete('/{marketplace_products}/documents/{document}', 'ProductDocuments\ProductDocumentsController@destroy');
+
+                // Added (leo4#1567): the policies that apply to a product. Before the {subObjects} catch-all.
+                Route::get('/{marketplace_products}/policies', 'Policies\ProductPoliciesController@index');
+                Route::get('/{marketplace_products}/policies/{policy}/document', 'Policies\ProductPoliciesController@document');
+                Route::delete('/{marketplace_products}/policies/{policy}', 'Policies\ProductPoliciesController@destroy');
 
                 Route::get('/{marketplace_products}/{subObjects}', 'Products\ProductsController@relatedObjects');
                 Route::get('/{marketplace_products}', 'Products\ProductsController@show');
