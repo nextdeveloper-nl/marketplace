@@ -9,6 +9,7 @@ use NextDeveloper\Commons\Database\Models\Categories;
 use NextDeveloper\IAM\Database\Scopes\AuthorizationScope;
 use NextDeveloper\Marketplace\Database\Models\Markets;
 use NextDeveloper\Marketplace\Database\Models\Products;
+use NextDeveloper\Marketplace\Database\Models\Providers;
 use NextDeveloper\Commons\Http\Transformers\AbstractTransformer;
 use NextDeveloper\Marketplace\Http\Transformers\AbstractTransformers\AbstractProductsTransformer;
 
@@ -63,9 +64,9 @@ class ProductsTransformer extends AbstractProductsTransformer
     }
 
     /**
-     * Added (leo4#1566): the parent looks the category and the market up through AuthorizationScope, so their ids
+     * Added (leo4#1566): the parent looks the category, market and provider up through AuthorizationScope, so their ids
      * depend on who renders the product: a PATCH only sees the account's own categories, and a queue worker only
-     * public rows. The payload is cached for everybody, so the product then looked as if it had neither, and the
+     * public rows. The payload is cached for everybody, so the product then looked as if it had none, and the
      * edit form showed them empty. They are attributes of the product, so they are read without that scope; ids
      * already cached as null are filled in too.
      *
@@ -74,7 +75,13 @@ class ProductsTransformer extends AbstractProductsTransformer
      */
     private static function withOwnReferences(array $transformed, Products $model): array
     {
-        foreach (['common_category_id' => Categories::class, 'marketplace_market_id' => Markets::class] as $column => $class) {
+        $references = [
+            'common_category_id' => Categories::class,
+            'marketplace_market_id' => Markets::class,
+            'marketplace_provider_id' => Providers::class,
+        ];
+
+        foreach ($references as $column => $class) {
             if (empty($transformed[$column]) && $model->{$column}) {
                 $transformed[$column] = $class::withoutGlobalScope(AuthorizationScope::class)
                     ->where('id', $model->{$column})
