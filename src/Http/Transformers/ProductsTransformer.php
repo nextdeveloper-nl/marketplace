@@ -5,7 +5,9 @@ namespace NextDeveloper\Marketplace\Http\Transformers;
 use Illuminate\Support\Facades\Cache;
 use NextDeveloper\Blogs\Database\Models\Posts;
 use NextDeveloper\Commons\Common\Cache\CacheHelper;
+use NextDeveloper\Commons\Database\Models\Categories;
 use NextDeveloper\IAM\Database\Scopes\AuthorizationScope;
+use NextDeveloper\Marketplace\Database\Models\Markets;
 use NextDeveloper\Marketplace\Database\Models\Products;
 use NextDeveloper\Commons\Http\Transformers\AbstractTransformer;
 use NextDeveloper\Marketplace\Http\Transformers\AbstractTransformers\AbstractProductsTransformer;
@@ -42,10 +44,10 @@ class ProductsTransformer extends AbstractProductsTransformer
         );
 
         if($transformed) {
-            return $transformed;
+            return self::withOwnReferences($transformed, $model);
         }
 
-        $transformed = parent::transform($model);
+        $transformed = self::withOwnReferences(parent::transform($model), $model);
         // Added: cover image address for list views (cached with the rest; cleared when the images change).
         $transformed['cover_image_url'] = \NextDeveloper\Marketplace\Services\ProductImagesService::coverUrlFor((int) $model->id, (int) $model->iam_account_id);
         // Added: lifecycle for the panel (archived > draft > maintenance > published).
@@ -56,6 +58,29 @@ class ProductsTransformer extends AbstractProductsTransformer
             CacheHelper::getKey('Products', $model->uuid, 'Transformed'),
             $transformed
         );
+
+        return $transformed;
+    }
+
+    /**
+     * Added (leo4#1566): the parent looks the category and the market up through AuthorizationScope, so their ids
+     * depend on who renders the product: a PATCH only sees the account's own categories, and a queue worker only
+     * public rows. The payload is cached for everybody, so the product then looked as if it had neither, and the
+     * edit form showed them empty. They are attributes of the product, so they are read without that scope; ids
+     * already cached as null are filled in too.
+     *
+     * @param  array<string, mixed>  $transformed
+     * @return array<string, mixed>
+     */
+    private static function withOwnReferences(array $transformed, Products $model): array
+    {
+        foreach (['common_category_id' => Categories::class, 'marketplace_market_id' => Markets::class] as $column => $class) {
+            if (empty($transformed[$column]) && $model->{$column}) {
+                $transformed[$column] = $class::withoutGlobalScope(AuthorizationScope::class)
+                    ->where('id', $model->{$column})
+                    ->value('uuid');
+            }
+        }
 
         return $transformed;
     }

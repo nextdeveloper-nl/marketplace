@@ -31,7 +31,7 @@ class ProductsService extends AbstractProductsService
      */
     public static function create(array $data)
     {
-        self::assertCategoryUsable($data['common_category_id'] ?? null);
+        $data = self::resolveCategory($data);
 
         $catalog = $data['catalog'] ?? null;
         unset($data['catalog']);
@@ -96,23 +96,42 @@ class ProductsService extends AbstractProductsService
      */
     public static function update($id, array $data)
     {
-        self::assertCategoryUsable($data['common_category_id'] ?? null);
+        $data = self::resolveCategory($data);
 
         return parent::update($id, $data);
     }
 
     /**
      * Goes through Categories' AuthorizationScope on purpose: categories the caller cannot see are not found.
+     *
+     * Added (leo4#1566): on a POST/PATCH that scope covers the account's own rows only, so a shared category (no
+     * owner account), which the category picker does offer, was refused. Shared ones are looked up without it. The
+     * id replaces the uuid: the abstract service passes an integer through unchanged.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
      */
-    private static function assertCategoryUsable(?string $categoryUuid): void
+    private static function resolveCategory(array $data): array
     {
-        if (!$categoryUuid) {
-            return;
+        $uuid = $data['common_category_id'] ?? null;
+
+        if (!$uuid || is_int($uuid)) {
+            return $data;
         }
 
-        if (!Categories::where('uuid', $categoryUuid)->exists()) {
+        $id = Categories::where('uuid', $uuid)->value('id')
+            ?? Categories::withoutGlobalScope(AuthorizationScope::class)
+                ->where('uuid', $uuid)
+                ->whereNull('iam_account_id')
+                ->value('id');
+
+        if (!$id) {
             throw new NotAllowedException('The category cannot be found or you are not allowed to use it.');
         }
+
+        $data['common_category_id'] = (int) $id;
+
+        return $data;
     }
 
     public static function get(?ProductsQueryFilter $filter = null, array $params = []): \Illuminate\Database\Eloquent\Collection|\Illuminate\Contracts\Pagination\LengthAwarePaginator

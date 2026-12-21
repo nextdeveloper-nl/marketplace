@@ -12,10 +12,14 @@ class ProductCategoryVisibilityTest extends TestCase
 {
     public function test_product_without_category_needs_no_check(): void
     {
-        $method = new \ReflectionMethod(ProductsService::class, 'assertCategoryUsable');
+        $method = new \ReflectionMethod(ProductsService::class, 'resolveCategory');
         $method->setAccessible(true);
 
-        $this->assertNull($method->invoke(null, null));
+        $this->assertSame(['name' => 'A'], $method->invoke(null, ['name' => 'A']));
+
+        // Removing the category, and an id that is already resolved, pass through untouched.
+        $this->assertSame(['common_category_id' => null], $method->invoke(null, ['common_category_id' => null]));
+        $this->assertSame(['common_category_id' => 7], $method->invoke(null, ['common_category_id' => 7]));
     }
 
     public function test_service_overrides_create_and_update_to_guard_category(): void
