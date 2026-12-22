@@ -23,15 +23,17 @@ use NextDeveloper\Marketplace\Authorization\Roles\MarketplaceRestaurantWaiterRol
 use NextDeveloper\Marketplace\Authorization\Roles\MarketplaceSuccessManagerRole;
 use NextDeveloper\Marketplace\Authorization\Roles\MarketplaceUserRole;
 use NextDeveloper\Marketplace\Authorization\Roles\MarketplaceVendorRole;
+use NextDeveloper\Marketplace\Database\Models\ProductCatalogMappings;
 use NextDeveloper\Marketplace\Database\Models\ProductCatalogs;
 use NextDeveloper\Marketplace\Database\Models\ProductCatalogsPerspective;
+use NextDeveloper\Marketplace\Database\Models\ProductMappings;
 use NextDeveloper\Marketplace\Database\Models\Products;
 use NextDeveloper\Marketplace\Database\Models\ProductsPerspective;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Who sees a product (and its plans) whose own `is_public` is off, through the real models, views and
- * AuthorizationScope.
+ * AuthorizationScope. Also who sees the store links (mappings) of products and plans.
  *
  * Needs a throwaway Postgres on this machine, and is skipped without one. It never reads the application's .env:
  *
@@ -191,6 +193,52 @@ class PrivateProductVisibilityTest extends TestCase
         $this->assertSame(30, Products::where('name', 'like', 'bulk%')->count());
     }
 
+    /**
+     * @return array<string, array{class-string}>
+     */
+    public static function mappingRoles(): array
+    {
+        return [
+            'marketplace-user' => [MarketplaceUserRole::class],
+            'marketplace-vendor' => [MarketplaceVendorRole::class],
+        ];
+    }
+
+    /**
+     * The mapping scopes look up the account's products and plans in a subquery, which LimitScope must not cap.
+     *
+     * @dataProvider mappingRoles
+     */
+    public function test_an_account_with_more_products_than_the_row_cap_sees_all_its_store_links(string $role): void
+    {
+        for ($i = 1; $i <= 30; $i++) {
+            $this->linkedProduct("seller $i", self::SELLER);
+        }
+
+        $this->linkedProduct('buyer 1', self::BUYER);
+
+        $this->actAs(self::SELLER, self::SELLER, $role);
+
+        $expected = array_map(fn (int $i) => "seller $i", range(1, 30));
+
+        //  An explicit limit, because LimitScope also caps the outer query when it has none.
+        $this->assertEqualsCanonicalizing($expected, ProductMappings::query()->limit(100)->pluck('external_product_id')->all());
+        $this->assertEqualsCanonicalizing($expected, ProductCatalogMappings::query()->limit(100)->pluck('external_catalog_id')->all());
+    }
+
+    /**
+     * @dataProvider mappingRoles
+     */
+    public function test_another_account_sees_no_store_link_of_a_public_product(string $role): void
+    {
+        $this->linkedProduct('seller 1', self::SELLER);
+
+        $this->actAs(self::BUYER, self::BUYER, $role);
+
+        $this->assertSame(0, ProductMappings::query()->count());
+        $this->assertSame(0, ProductCatalogMappings::query()->count());
+    }
+
     private function assertNames(array $expected, string $model): void
     {
         $this->assertEqualsCanonicalizing($expected, $model::query()->pluck('name')->all(), $model);
@@ -230,15 +278,33 @@ class PrivateProductVisibilityTest extends TestCase
         ]);
     }
 
-    private function plan(int $productId, string $name, int $account, bool $public = true): void
+    private function plan(int $productId, string $name, int $account, bool $public = true): int
     {
-        DB::table('marketplace_product_catalogs')->insert([
+        return DB::table('marketplace_product_catalogs')->insertGetId([
             'name' => $name,
             'price' => 10,
             'marketplace_product_id' => $productId,
             'iam_account_id' => $account,
             'iam_user_id' => $account,
             'is_public' => $public,
+        ]);
+    }
+
+    /** A public product with one plan, both linked to a store under $name. */
+    private function linkedProduct(string $name, int $account): void
+    {
+        $productId = $this->product($name, $account, 1, true);
+        $planId = $this->plan($productId, "$name plan", $account);
+
+        DB::table('marketplace_product_mappings')->insert([
+            'marketplace_product_id' => $productId,
+            'marketplace_provider_id' => 1,
+            'external_product_id' => $name,
+        ]);
+        DB::table('marketplace_product_catalog_mappings')->insert([
+            'marketplace_product_catalog_id' => $planId,
+            'marketplace_provider_id' => 1,
+            'external_catalog_id' => $name,
         ]);
     }
 
@@ -283,9 +349,11 @@ class PrivateProductVisibilityTest extends TestCase
             CREATE SEQUENCE marketplace_markets_id_seq;
             CREATE SEQUENCE marketplace_products_id_seq;
             CREATE SEQUENCE marketplace_product_catalogs_id_seq;
+            CREATE SEQUENCE marketplace_product_mappings_id_seq;
+            CREATE SEQUENCE marketplace_product_catalog_mappings_id_seq;
         SQL);
 
-        foreach (['markets', 'products', 'product_catalogs', 'products_perspective', 'product_catalogs_perspective'] as $file) {
+        foreach (['markets', 'products', 'product_catalogs', 'product_mappings', 'product_catalog_mappings', 'products_perspective', 'product_catalogs_perspective'] as $file) {
             DB::unprepared(file_get_contents(__DIR__."/../../schemas/marketplace_$file.sql"));
         }
     }
