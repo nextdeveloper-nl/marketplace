@@ -5,6 +5,7 @@ namespace NextDeveloper\Marketplace\Authorization\Roles;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
+use NextDeveloper\Commons\Database\GlobalScopes\LimitScope;
 use NextDeveloper\CRM\Database\Models\AccountManagers;
 use NextDeveloper\IAM\Authorization\Roles\AbstractRole;
 use NextDeveloper\IAM\Authorization\Roles\IAuthorizationRole;
@@ -68,10 +69,11 @@ class MarketplaceUserRole extends AbstractRole implements IAuthorizationRole
         // Added: the mapping tables have no iam_account_id of their own. A user sees the mappings of the
         // products (and catalog entries) of their own account, which is what the panel needs to decide
         // between "Link to eBay" and "Sync with eBay" for a product.
+        // Without LimitScope, which would cap the subquery at 20 products and hide the links of the others.
         if($model->getTable() == 'marketplace_product_mappings') {
             $builder->whereIn(
                 'marketplace_product_id',
-                Products::withoutGlobalScope(AuthorizationScope::class)
+                Products::withoutGlobalScopes([AuthorizationScope::class, LimitScope::class])
                     ->where('iam_account_id', UserHelper::currentAccount()->id)
                     ->select('id')
             );
@@ -82,7 +84,7 @@ class MarketplaceUserRole extends AbstractRole implements IAuthorizationRole
         if($model->getTable() == 'marketplace_product_catalog_mappings') {
             $builder->whereIn(
                 'marketplace_product_catalog_id',
-                ProductCatalogs::withoutGlobalScope(AuthorizationScope::class)
+                ProductCatalogs::withoutGlobalScopes([AuthorizationScope::class, LimitScope::class])
                     ->where('iam_account_id', UserHelper::currentAccount()->id)
                     ->select('id')
             );
