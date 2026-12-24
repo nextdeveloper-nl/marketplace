@@ -483,6 +483,30 @@ class ProductImagesService
     }
 
     /**
+     * Renames an image (leo4#1583): its title, which is also its alt text.
+     */
+    public static function rename(string $productRef, string $mediaId, ?string $alt): Media
+    {
+        $product = self::product($productRef, true);
+        $media = self::query($product)->where('uuid', $mediaId)->first();
+
+        if (! $media) {
+            self::refuse('image_id', 'The image does not belong to this product.');
+        }
+
+        $alt = is_string($alt) && trim($alt) !== '' ? mb_substr(trim($alt), 0, 255) : null;
+
+        MediaService::update($media->uuid, [
+            'name' => $alt,
+            'custom_properties' => array_merge((array) $media->custom_properties, ['alt' => $alt]),
+        ]);
+
+        self::forget($product);
+
+        return Media::where('uuid', $media->uuid)->first();
+    }
+
+    /**
      * Detaches an image from the product. Only the reference goes: the file stays where it is (it is the
      * customer's, on their CDN or in their bucket). If the cover was removed the first remaining image becomes it.
      */

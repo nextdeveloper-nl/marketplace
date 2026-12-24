@@ -397,6 +397,9 @@ class MarketWebsiteService
             ->get(['object_id', 'cdn_url', 'custom_properties'])
             ->groupBy('object_id');
 
+        // Videos and PUBLIC downloads only (leo4#1583); private downloads never leave the platform.
+        $media = ProductMediaService::websitePayloads($products, (int) $market->iam_account_id);
+
         $payloads = [];
 
         foreach ($products as $product) {
@@ -436,6 +439,8 @@ class MarketWebsiteService
                 'url' => MarketWebsite::productLink($market->website_url, $market->website_product_url, $product->slug, (string) $product->uuid),
                 'image' => $cover?->cdn_url,
                 'images' => $imageUrls,
+                'videos' => $media[$product->id]['videos'] ?? [],
+                'downloads' => $media[$product->id]['downloads'] ?? [],
                 'starting_price' => MarketWebsite::startingPrice($planPayloads),
                 'in_stock' => collect($planPayloads)->contains(fn ($plan) => $plan['in_stock']),
                 'plans' => $planPayloads,

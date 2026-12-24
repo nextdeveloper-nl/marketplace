@@ -15,6 +15,7 @@ use NextDeveloper\Marketplace\Database\Models\ProductCatalogs;
 use NextDeveloper\Marketplace\Database\Models\ProductsPerspective;
 use NextDeveloper\Commons\Http\Transformers\AbstractTransformer;
 use NextDeveloper\Marketplace\Http\Transformers\AbstractTransformers\AbstractProductsPerspectiveTransformer;
+use NextDeveloper\Marketplace\Services\ProductMediaService;
 use NextDeveloper\Marketplace\Services\ProductsPerspectiveService;
 use NextDeveloper\Partnership\Database\Models\Accounts;
 
@@ -83,6 +84,10 @@ class ProductsPerspectiveTransformer extends AbstractProductsPerspectiveTransfor
         $media = Media::withoutGlobalScope(AuthorizationScope::class)
             ->where('object_type', 'NextDeveloper\Marketplace\Database\Models\Products')
             ->where('object_id', $model->id)
+            // Videos and downloads have their own endpoints (leo4#1583); a download is a private file and its row
+            // is not an image.
+            ->where(fn ($query) => $query->whereNull('collection_name')
+                ->orWhereNotIn('collection_name', [ProductMediaService::VIDEO_COLLECTION, ProductMediaService::DOWNLOAD_COLLECTION]))
             ->get();
 
         return $this->collection($media, new MediaTransformer());

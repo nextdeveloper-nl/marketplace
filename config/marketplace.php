@@ -23,6 +23,14 @@ return [
     'images' => [
         'max_kb' => (int) env('MARKETPLACE_IMAGES_MAX_KB', 10240),
     ],
+    // Product downloads (leo4#1583): files of these extensions (comma separated), stored as private objects on the
+    // documents disk above. A download marked public is served without sign-in at public_url/{product}/downloads/{id}
+    // (default: APP_URL/public/marketplace/products). Pages, scripts and SVG are never accepted.
+    'downloads' => [
+        'extensions' => env('MARKETPLACE_DOWNLOADS_EXTENSIONS'),
+        'max_kb' => (int) env('MARKETPLACE_DOWNLOADS_MAX_KB', 20480),
+        'public_url' => env('MARKETPLACE_DOWNLOADS_PUBLIC_URL'),
+    ],
     // Market <-> seller website connection (leo4#1480). public_url is the address the website endpoints are served
     // at (the panel shows the feed / widget links built from it); cache_seconds is how long a page of a market's
     // products is cached, so a price change reaches the website within that time. The XML feed (up to 5000 products

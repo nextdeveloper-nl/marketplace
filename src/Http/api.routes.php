@@ -117,7 +117,21 @@ Route::prefix('marketplace')->group(
                 Route::put('/{marketplace_products}/images/order', 'ProductImages\ProductImagesController@reorder');
                 Route::post('/{marketplace_products}/images/push-shopify', 'ProductImages\\ProductImagesController@pushShopify');
                 Route::post('/{marketplace_products}/images/{image}/cover', 'ProductImages\ProductImagesController@cover');
+                Route::patch('/{marketplace_products}/images/{image}', 'ProductImages\ProductImagesController@update');
                 Route::delete('/{marketplace_products}/images/{image}', 'ProductImages\ProductImagesController@destroy');
+
+                // Added (leo4#1583): product videos (YouTube / Vimeo links) and downloads. Before the {subObjects} catch-all.
+                Route::get('/{marketplace_products}/videos', 'ProductMedia\ProductMediaController@videos');
+                Route::post('/{marketplace_products}/videos', 'ProductMedia\ProductMediaController@storeVideo');
+                Route::put('/{marketplace_products}/videos/order', 'ProductMedia\ProductMediaController@reorderVideos');
+                Route::patch('/{marketplace_products}/videos/{video}', 'ProductMedia\ProductMediaController@updateVideo');
+                Route::delete('/{marketplace_products}/videos/{video}', 'ProductMedia\ProductMediaController@destroyVideo');
+                Route::get('/{marketplace_products}/downloads', 'ProductMedia\ProductMediaController@downloads');
+                Route::post('/{marketplace_products}/downloads', 'ProductMedia\ProductMediaController@storeDownload');
+                Route::put('/{marketplace_products}/downloads/order', 'ProductMedia\ProductMediaController@reorderDownloads');
+                Route::get('/{marketplace_products}/downloads/{download}/download', 'ProductMedia\ProductMediaController@streamDownload');
+                Route::patch('/{marketplace_products}/downloads/{download}', 'ProductMedia\ProductMediaController@updateDownload');
+                Route::delete('/{marketplace_products}/downloads/{download}', 'ProductMedia\ProductMediaController@destroyDownload');
 
                 // Added (leo4#1398): product documents (catalog / user-manual PDFs). Before the {subObjects} catch-all.
                 Route::get('/{marketplace_products}/documents', 'ProductDocuments\ProductDocumentsController@index');
