@@ -20,6 +20,7 @@ use NextDeveloper\Marketplace\Database\Models\Markets;
 use NextDeveloper\Marketplace\Database\Models\ProductCatalogs;
 use NextDeveloper\Marketplace\Database\Models\Products;
 use NextDeveloper\Marketplace\Helpers\ProductCsv;
+use NextDeveloper\Marketplace\Helpers\ProductSpecifications;
 use NextDeveloper\Marketplace\Jobs\ImportProductsCsvJob;
 
 /**
@@ -184,6 +185,7 @@ class ProductCsvImportService
                 'currency' => $plan ? ($currencies[$plan->common_currency_id] ?? '') : '',
                 'stock' => $stock === null || $stock < 0 ? '' : (string) $stock,
                 'stock_status' => $plan?->stock_status,
+                'specifications' => ProductSpecifications::toText($plan?->specifications),
                 'status' => $product->is_active && ! $product->archived_at ? 'published' : 'draft',
                 'public' => $product->is_public ? 'yes' : 'no',
                 'image_urls' => implode(ProductCsv::IMAGE_SEPARATOR, $images[$product->id] ?? []),
@@ -396,12 +398,12 @@ class ProductCsvImportService
 
         $priceRejected = (bool) array_filter($errors, fn ($e) => str_starts_with($e, 'price:'));
 
-        if (! $priceRejected && $productId === null && ! isset($data['price']) && (isset($data['stock']) || isset($data['stock_status']) || isset($data['sku']))) {
-            $errors[] = 'price: needed to create the plan that holds the SKU and stock.';
+        if (! $priceRejected && $productId === null && ! isset($data['price']) && (isset($data['stock']) || isset($data['stock_status']) || isset($data['sku']) || isset($data['specifications']))) {
+            $errors[] = 'price: needed to create the plan that holds the SKU, stock and specifications.';
         }
 
-        if (! $priceRejected && $productId !== null && $planUuid === null && ! isset($data['price']) && (isset($data['stock']) || isset($data['stock_status']))) {
-            $errors[] = 'price: this product has no plan yet; give a price to create one for the stock.';
+        if (! $priceRejected && $productId !== null && $planUuid === null && ! isset($data['price']) && (isset($data['stock']) || isset($data['stock_status']) || isset($data['specifications']))) {
+            $errors[] = 'price: this product has no plan yet; give a price to create one for the stock and specifications.';
         }
 
         if (($data['public'] ?? false) === true && empty($data['image_urls'])
@@ -468,6 +470,7 @@ class ProductCsvImportService
                 'sku' => $data['sku'] ?? null,
                 'common_currency_id' => $plan['currency_id'],
                 'stock_status' => $data['stock_status'] ?? null,
+                'specifications' => $data['specifications'] ?? null,
             ], fn ($v) => $v !== null);
 
             if ($planUuid !== null) {

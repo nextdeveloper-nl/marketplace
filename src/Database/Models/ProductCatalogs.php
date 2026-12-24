@@ -44,6 +44,7 @@ use NextDeveloper\Commons\Database\Traits\RunAsAdministrator;
  * @property string $billing_period
  * @property integer $min_rental_duration
  * @property integer $max_rental_duration
+ * @property array $specifications
  */
 class ProductCatalogs extends Model
 {
@@ -81,6 +82,7 @@ class ProductCatalogs extends Model
             'billing_period',
             'min_rental_duration',
             'max_rental_duration',
+            'specifications',
     ];
 
     /**
@@ -124,6 +126,7 @@ class ProductCatalogs extends Model
     'billing_period' => 'string',
     'min_rental_duration' => 'integer',
     'max_rental_duration' => 'integer',
+    'specifications' => 'array',
     ];
 
     /**

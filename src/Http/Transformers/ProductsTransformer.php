@@ -54,6 +54,8 @@ class ProductsTransformer extends AbstractProductsTransformer
         // Added: lifecycle for the panel (archived > draft > maintenance > published).
         $transformed['archived_at'] = $model->archived_at ? \Illuminate\Support\Carbon::parse($model->archived_at)->toIso8601String() : null;
         $transformed['lifecycle'] = \NextDeveloper\Marketplace\Services\ProductLifecycleService::lifecycleOf($model);
+        // Added (leo4#1584): calendar page the "Book a demo" button opens; null hides the button.
+        $transformed['demo_booking_url'] = $model->demo_booking_url;
 
         Cache::set(
             CacheHelper::getKey('Products', $model->uuid, 'Transformed'),

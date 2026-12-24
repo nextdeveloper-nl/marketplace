@@ -28,5 +28,6 @@ SELECT id,
     offering_type,
     billing_period,
     min_rental_duration,
-    max_rental_duration
+    max_rental_duration,
+    specifications
    FROM marketplace_product_catalogs c;

@@ -170,9 +170,10 @@ class DocumentFilesService
     /**
      * The disk must be a real, configured filesystem disk. MediaService treats '', 'local' and 'publitio' as
      * storage keywords (the PUBLIC local disk and the public CDN) and falls back to the public local disk for an
-     * unknown name, any of which would give the file a public address.
+     * unknown name, any of which would give the file a public address. Also the disk of product downloads
+     * (leo4#1583, ProductMediaService).
      */
-    private static function disk(): string
+    public static function disk(): string
     {
         $disk = (string) config('marketplace.documents.disk');
         $problem = self::storageProblem($disk, config('filesystems.disks.'.$disk));

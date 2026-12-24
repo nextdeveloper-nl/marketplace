@@ -3,6 +3,7 @@
 namespace NextDeveloper\Marketplace\Http\Requests\Products;
 
 use NextDeveloper\Commons\Http\Requests\AbstractFormRequest;
+use NextDeveloper\Marketplace\Helpers\DemoBookingUrl;
 use NextDeveloper\Marketplace\Helpers\ProductIndustries;
 use NextDeveloper\Marketplace\Helpers\ProductPublishing;
 use NextDeveloper\Marketplace\Database\Models\Products;
@@ -46,13 +47,16 @@ class ProductsUpdateRequest extends AbstractFormRequest
     // EDIT AFTER HERE - WARNING: ABOVE THIS LINE MAY BE REGENERATED AND YOU MAY LOSE CODE\n\n\n\n\n\n
 
     /**
-     * Added (leo4#1586): industry uuids. Merged here because rules() above is regenerated.
+     * Added (leo4#1584): the calendar page the "Book a demo" button opens; null or empty clears it. Merged here
+     * because rules() above is regenerated. Added (leo4#1586): industry uuids.
      *
      * @return array<string, mixed>
      */
     protected function validationRules()
     {
-        return array_merge(parent::validationRules(), ProductIndustries::rules());
+        return array_merge(parent::validationRules(), [
+            'demo_booking_url' => DemoBookingUrl::rules(),
+        ], ProductIndustries::rules());
     }
 
     /**

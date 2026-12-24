@@ -20,6 +20,8 @@ A `Products` row is the abstract, sellable item definition: `name`, `content`, `
 
 A `ProductCatalogs` row is the actual purchasable variant of a Product: `price`, `sku`, `quantity_in_inventory`, `trial_date`, `features`, `common_currency_id`, belonging to a Product. Subscriptions and Order Items reference the catalog row, not the Product directly — the catalog is "the SKU," the Product is "the listing." `ProductCatalogsPerspective` mirrors this for reporting/listing.
 
+Each catalog row has its own `specifications` (leo4#1582): a spec table stored as json, a list of groups `{title, items: [{label, value, unit}]}`. The group with `title: null` is the main, untitled group; label and value are required, unit is optional. Limits (`Helpers/ProductSpecifications`): 10 groups, 100 rows in all, label 100, value 255, unit 20, title 100 characters, and no line breaks or `|` in any text. The service stores it trimmed, without empty rows or groups, and NULL when nothing is left. Two plans of the same product can have different tables. It is returned by the catalog transformers, in each plan of the public website payload (`plans[].specifications`, same list, `null` when empty) and as the `specifications` column of the products CSV (one `Label | Value | Unit` line per row, `# Title` before a named group). DDL: `schemas/2026_12_24_product_catalog_specifications.sql` then `schemas/2026_12_24_product_catalog_specifications_json.sql`.
+
 ## Stock Status and Movements
 
 A catalog row also carries `stock_status` (`in_stock`, `out_of_stock`, `in_transit`, `at_customs`, `on_order`, or empty when not tracked) and `expected_arrival_at`. `quantity_in_inventory` is the running total; `-1` means unlimited.

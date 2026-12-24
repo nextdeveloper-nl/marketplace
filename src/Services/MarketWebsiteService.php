@@ -44,7 +44,7 @@ class MarketWebsiteService
      *
      * @var list<string>
      */
-    private const PRODUCT_COLUMNS = ['id', 'uuid', 'slug', 'name', 'description', 'sales_pitch', 'highlights', 'product_type', 'updated_at', 'industries'];
+    private const PRODUCT_COLUMNS = ['id', 'uuid', 'slug', 'name', 'description', 'sales_pitch', 'highlights', 'product_type', 'updated_at', 'demo_booking_url', 'industries'];
 
     /**
      * The website connection of a market of the current account, with the ready-to-copy addresses.
@@ -400,6 +400,8 @@ class MarketWebsiteService
 
         // leo4#1586: industry names, one query for the page.
         $industries = ProductIndustries::presentMany($products->mapWithKeys(fn ($product) => [$product->id => $product->industries])->all());
+        // Videos and PUBLIC downloads only (leo4#1583); private downloads never leave the platform.
+        $media = ProductMediaService::websitePayloads($products, (int) $market->iam_account_id);
 
         $payloads = [];
 
@@ -418,6 +420,7 @@ class MarketWebsiteService
                     'stock_status' => $plan->stock_status,
                     'quantity_in_inventory' => $plan->quantity_in_inventory,
                     'expected_arrival_at' => $plan->expected_arrival_at?->toIso8601String(),
+                    'specifications' => $plan->specifications,
                 ]);
             }
 
@@ -440,9 +443,12 @@ class MarketWebsiteService
                 'url' => MarketWebsite::productLink($market->website_url, $market->website_product_url, $product->slug, (string) $product->uuid),
                 'image' => $cover?->cdn_url,
                 'images' => $imageUrls,
+                'videos' => $media[$product->id]['videos'] ?? [],
+                'downloads' => $media[$product->id]['downloads'] ?? [],
                 'starting_price' => MarketWebsite::startingPrice($planPayloads),
                 'in_stock' => collect($planPayloads)->contains(fn ($plan) => $plan['in_stock']),
                 'plans' => $planPayloads,
+                'demo_booking_url' => $product->demo_booking_url,
                 'industries' => array_column($industries[$product->id] ?? [], 'name'),
                 'updated_at' => $product->updated_at?->toIso8601String(),
             ];
