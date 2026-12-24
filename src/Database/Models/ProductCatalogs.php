@@ -44,6 +44,7 @@ use NextDeveloper\Commons\Database\Traits\RunAsAdministrator;
  * @property string $billing_period
  * @property integer $min_rental_duration
  * @property integer $max_rental_duration
+ * @property string $specifications
  */
 class ProductCatalogs extends Model
 {
@@ -81,6 +82,7 @@ class ProductCatalogs extends Model
             'billing_period',
             'min_rental_duration',
             'max_rental_duration',
+            'specifications',
     ];
 
     /**
@@ -124,6 +126,7 @@ class ProductCatalogs extends Model
     'billing_period' => 'string',
     'min_rental_duration' => 'integer',
     'max_rental_duration' => 'integer',
+    'specifications' => 'string',
     ];
 
     /**
@@ -211,6 +214,9 @@ class ProductCatalogs extends Model
     }
 
     // EDIT AFTER HERE - WARNING: ABOVE THIS LINE MAY BE REGENERATED AND YOU MAY LOSE CODE
+
+    /** leo4#1582: longest specifications text a plan may have (characters). Line breaks are kept as written. */
+    public const SPECIFICATIONS_MAX_LENGTH = 20000;
 
     /**
      * The product's transformed output (ProductsPerspective: starting_from, currency_code, has_free_trial, plan

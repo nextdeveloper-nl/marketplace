@@ -162,6 +162,20 @@ class ProductCsvImportPlanTest extends TestCase
         $this->assertStringContainsString('no plan yet', $plan['errors'][0]);
     }
 
+    public function test_specifications_need_a_plan_to_live_on(): void
+    {
+        $new = $this->plan(['name' => 'X', 'specifications' => 'Weight: 2 kg']);
+        $planless = $this->plan(['name' => 'Mug', 'slug' => 'mug', 'specifications' => 'Weight: 2 kg']);
+        $withPlan = $this->plan(['name' => 'Blue shirt', 'sku' => 'SH-1', 'specifications' => "Weight: 2 kg\nCotton"]);
+
+        $this->assertSame('error', $new['status']);
+        $this->assertStringStartsWith('price:', $new['errors'][0]);
+        $this->assertSame('error', $planless['status']);
+        $this->assertStringContainsString('no plan yet', $planless['errors'][0]);
+        $this->assertSame('update', $withPlan['status']);
+        $this->assertSame("Weight: 2 kg\nCotton", $withPlan['data']['specifications']);
+    }
+
     public function test_public_needs_an_image(): void
     {
         $this->assertSame('error', $this->plan(['name' => 'Hat', 'public' => 'yes'])['status']);

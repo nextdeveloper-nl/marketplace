@@ -38,6 +38,7 @@ use NextDeveloper\Commons\Database\Traits\RunAsAdministrator;
  * @property string $billing_period
  * @property integer $min_rental_duration
  * @property integer $max_rental_duration
+ * @property string $specifications
  * @property \Carbon\Carbon $created_at
  * @property \Carbon\Carbon $updated_at
  * @property \Carbon\Carbon $deleted_at
@@ -77,6 +78,7 @@ class ProductCatalogsPerspective extends Model
             'billing_period',
             'min_rental_duration',
             'max_rental_duration',
+            'specifications',
     ];
 
     /**
@@ -119,6 +121,7 @@ class ProductCatalogsPerspective extends Model
     'billing_period' => 'string',
     'min_rental_duration' => 'integer',
     'max_rental_duration' => 'integer',
+    'specifications' => 'string',
     ];
 
     /**

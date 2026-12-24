@@ -2,6 +2,7 @@
 
 namespace NextDeveloper\Marketplace\Tests\Helpers;
 
+use NextDeveloper\Marketplace\Database\Models\ProductCatalogs;
 use NextDeveloper\Marketplace\Helpers\ProductCsv;
 use PHPUnit\Framework\TestCase;
 
@@ -26,6 +27,7 @@ class ProductCsvTest extends TestCase
         $this->assertSame(25, $checked['data']['stock']);
         $this->assertFalse($checked['data']['public']);
         $this->assertCount(2, $checked['data']['image_urls']);
+        $this->assertSame("Material: 100% cotton\nSizes: S, M, L, XL", $checked['data']['specifications']);
     }
 
     public function test_header_is_matched_loosely_and_bom_and_semicolons_are_read(): void
@@ -181,5 +183,25 @@ class ProductCsvTest extends TestCase
         $this->assertSame('\'=HYPERLINK("http://evil")', $values['name']);
         $this->assertSame("Two\nlines, with comma", $values['description']);
         $this->assertSame('', $values['stock']);
+    }
+
+    public function test_specifications_keep_line_breaks_and_survive_an_export(): void
+    {
+        $text = "- Weight: 2 kg\n- Size: 30 x 20 cm\n\nIn the box: robot, charger";
+
+        $parsed = ProductCsv::parse(ProductCsv::toCsv([['name' => 'Robot', 'specifications' => $text]]));
+        $checked = ProductCsv::validateRow($parsed['rows'][0]['values']);
+
+        $this->assertSame("'".$text, $parsed['rows'][0]['values']['specifications']);
+        $this->assertSame([], $checked['errors']);
+        $this->assertSame($text, $checked['data']['specifications']);
+
+        $windows = ProductCsv::validateRow(['name' => 'Robot', 'specifications' => "Line 1\r\nLine 2"]);
+        $this->assertSame("Line 1\nLine 2", $windows['data']['specifications']);
+
+        $this->assertArrayNotHasKey('specifications', ProductCsv::validateRow(['name' => 'Robot', 'specifications' => '  '])['data']);
+
+        $long = ProductCsv::validateRow(['name' => 'Robot', 'specifications' => str_repeat('a', ProductCatalogs::SPECIFICATIONS_MAX_LENGTH + 1)]);
+        $this->assertStringStartsWith('specifications:', $long['errors'][0]);
     }
 }

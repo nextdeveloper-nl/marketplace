@@ -124,6 +124,16 @@ class MarketWebsiteTest extends TestCase
         $this->assertSame(0, $stale['quantity']);
     }
 
+    public function test_specifications_keep_line_breaks_and_empty_is_null(): void
+    {
+        $plan = MarketWebsite::planPayload($this->plan(['specifications' => "  Weight: 2 kg\r\nSize: 30 x 20 cm\r\n\r\nIn the box: robot, charger\n "]));
+
+        $this->assertSame("Weight: 2 kg\nSize: 30 x 20 cm\n\nIn the box: robot, charger", $plan['specifications']);
+        $this->assertNull(MarketWebsite::planPayload($this->plan(['specifications' => " \n "]))['specifications']);
+        $this->assertNull(MarketWebsite::planPayload($this->plan(['specifications' => null]))['specifications']);
+        $this->assertNull(MarketWebsite::planPayload($this->plan([]))['specifications']);
+    }
+
     public function test_missing_or_bad_price_is_null(): void
     {
         $this->assertNull(MarketWebsite::planPayload($this->plan(['price' => null]))['price']);

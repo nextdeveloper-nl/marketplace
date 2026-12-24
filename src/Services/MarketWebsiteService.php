@@ -414,6 +414,7 @@ class MarketWebsiteService
                     'stock_status' => $plan->stock_status,
                     'quantity_in_inventory' => $plan->quantity_in_inventory,
                     'expected_arrival_at' => $plan->expected_arrival_at?->toIso8601String(),
+                    'specifications' => $plan->specifications,
                 ]);
             }
 
