@@ -112,6 +112,8 @@ class MarketplaceVendorRole extends AbstractRole implements IAuthorizationRole
     public function allowedOperations() :array
     {
         return [
+            // leo4#1586: the shared industries list, for the product industries picker (no CRM role needed).
+            'crm_industries:read',
             'marketplace_markets_perspective:read',
             'marketplace_order_items_perspective:read',
             'marketplace_product_catalogs_perspective:read',

@@ -45,7 +45,7 @@ class ProductsTransformer extends AbstractProductsTransformer
         );
 
         if($transformed) {
-            return self::withOwnReferences($transformed, $model);
+            return self::withIndustries(self::withOwnReferences($transformed, $model), $model);
         }
 
         $transformed = self::withOwnReferences(parent::transform($model), $model);
@@ -61,6 +61,20 @@ class ProductsTransformer extends AbstractProductsTransformer
             CacheHelper::getKey('Products', $model->uuid, 'Transformed'),
             $transformed
         );
+
+        return self::withIndustries($transformed, $model);
+    }
+
+    /**
+     * Added (leo4#1586): the product's industries as uuid + name pairs, never the stored ids. Read on every render,
+     * outside the cached payload, so a renamed or deleted industry shows up at once (a deleted one is left out).
+     *
+     * @param  array<string, mixed>  $transformed
+     * @return array<string, mixed>
+     */
+    private static function withIndustries(array $transformed, Products $model): array
+    {
+        $transformed['industries'] = \NextDeveloper\Marketplace\Helpers\ProductIndustries::present($model->industries);
 
         return $transformed;
     }

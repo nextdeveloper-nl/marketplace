@@ -349,6 +349,21 @@ class ProductsQueryFilter extends AbstractQueryFilter
     // EDIT AFTER HERE - WARNING: ABOVE THIS LINE MAY BE REGENERATED AND YOU MAY LOSE CODE
 
     /**
+     * Added (leo4#1586): products in any of the given industries (comma separated industry uuids). Unknown uuids match
+     * nothing, so a filter on them alone returns no products instead of all of them.
+     */
+    public function industries($value)
+    {
+        $ids = \NextDeveloper\Marketplace\Helpers\ProductIndustries::idsForFilter($value);
+
+        if (! $ids) {
+            return $this->builder->whereRaw('false');
+        }
+
+        return $this->builder->whereRaw('industries && ?::bigint[]', [\NextDeveloper\Marketplace\Helpers\ProductIndustries::arrayLiteral($ids)]);
+    }
+
+    /**
      * Archived products only (true) or everything not archived (false). Archiving sets archived_at.
      */
     public function archived($value)

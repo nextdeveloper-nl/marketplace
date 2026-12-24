@@ -35,5 +35,6 @@ CREATE TABLE marketplace_products (
     metadata                  jsonb,
     archived_at               timestamp with time zone, -- set when the product is archived: hidden from every listing, kept with its plans and orders
     demo_booking_url          text, -- https calendar page the "Book a demo" button opens; null hides the button
+    industries                bigint[], -- leo4#1586: crm_industries ids (no FK: checked on save, deleted ones skipped on read)
     CONSTRAINT marketplace_products_pkey PRIMARY KEY (id)
 );

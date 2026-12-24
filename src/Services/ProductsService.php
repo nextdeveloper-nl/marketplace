@@ -10,6 +10,7 @@ use NextDeveloper\IAM\Database\Scopes\AuthorizationScope;
 use NextDeveloper\Marketplace\Database\Models\Markets;
 use NextDeveloper\Marketplace\Database\Models\Products;
 use NextDeveloper\Marketplace\Database\Filters\ProductsQueryFilter;
+use NextDeveloper\Marketplace\Helpers\ProductIndustries;
 use NextDeveloper\Marketplace\Services\AbstractServices\AbstractProductsService;
 
 /**
@@ -31,7 +32,7 @@ class ProductsService extends AbstractProductsService
      */
     public static function create(array $data)
     {
-        $data = self::resolveCategory($data);
+        $data = self::resolveIndustries(self::resolveCategory($data));
 
         $catalog = $data['catalog'] ?? null;
         unset($data['catalog']);
@@ -96,7 +97,7 @@ class ProductsService extends AbstractProductsService
      */
     public static function update($id, array $data)
     {
-        $data = self::resolveCategory($data);
+        $data = self::resolveIndustries(self::resolveCategory($data));
 
         return parent::update($id, $data);
     }
@@ -130,6 +131,22 @@ class ProductsService extends AbstractProductsService
         }
 
         $data['common_category_id'] = (int) $id;
+
+        return $data;
+    }
+
+    /**
+     * Added (leo4#1586): industry uuids become the stored crm_industries ids; an unknown or deleted one is refused,
+     * because the array column has no foreign key to do it.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private static function resolveIndustries(array $data): array
+    {
+        if (array_key_exists('industries', $data)) {
+            $data['industries'] = ProductIndustries::toIds($data['industries']);
+        }
 
         return $data;
     }

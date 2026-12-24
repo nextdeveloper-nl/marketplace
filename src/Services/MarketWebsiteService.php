@@ -17,6 +17,7 @@ use NextDeveloper\Marketplace\Database\Models\ProductCatalogs;
 use NextDeveloper\Marketplace\Database\Models\Products;
 use NextDeveloper\Marketplace\Helpers\MarketAccess;
 use NextDeveloper\Marketplace\Helpers\MarketWebsite;
+use NextDeveloper\Marketplace\Helpers\ProductIndustries;
 
 /**
  * leo4#1480: connects a market to the seller's website. The seller sets the website address in the panel and gets
@@ -43,7 +44,7 @@ class MarketWebsiteService
      *
      * @var list<string>
      */
-    private const PRODUCT_COLUMNS = ['id', 'uuid', 'slug', 'name', 'description', 'sales_pitch', 'highlights', 'product_type', 'updated_at', 'demo_booking_url'];
+    private const PRODUCT_COLUMNS = ['id', 'uuid', 'slug', 'name', 'description', 'sales_pitch', 'highlights', 'product_type', 'updated_at', 'demo_booking_url', 'industries'];
 
     /**
      * The website connection of a market of the current account, with the ready-to-copy addresses.
@@ -397,6 +398,8 @@ class MarketWebsiteService
             ->get(['object_id', 'cdn_url', 'custom_properties'])
             ->groupBy('object_id');
 
+        // leo4#1586: industry names, one query for the page.
+        $industries = ProductIndustries::presentMany($products->mapWithKeys(fn ($product) => [$product->id => $product->industries])->all());
         // Videos and PUBLIC downloads only (leo4#1583); private downloads never leave the platform.
         $media = ProductMediaService::websitePayloads($products, (int) $market->iam_account_id);
 
@@ -446,6 +449,7 @@ class MarketWebsiteService
                 'in_stock' => collect($planPayloads)->contains(fn ($plan) => $plan['in_stock']),
                 'plans' => $planPayloads,
                 'demo_booking_url' => $product->demo_booking_url,
+                'industries' => array_column($industries[$product->id] ?? [], 'name'),
                 'updated_at' => $product->updated_at?->toIso8601String(),
             ];
         }
