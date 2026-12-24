@@ -51,6 +51,7 @@ use NextDeveloper\Commons\Database\Traits\RunAsAdministrator;
  * @property boolean $is_additional_product
  * @property integer $parent_marketplace_product_id
  * @property array $metadata
+ * @property array|null $industries crm_industries ids (leo4#1586)
  */
 class Products extends Model
 {
@@ -98,6 +99,7 @@ class Products extends Model
             'parent_marketplace_product_id',
             'metadata',
             'archived_at',
+            'industries',
     ];
 
     /**
@@ -150,6 +152,8 @@ class Products extends Model
     'parent_marketplace_product_id' => 'integer',
     'metadata' => 'array',
     'archived_at' => 'datetime',
+    // leo4#1586: bigint[] of crm_industries ids. The custom cast, not array:integer, which cannot write a pg array.
+    'industries' => \NextDeveloper\Commons\Database\Casts\IntegerArray::class,
     ];
 
     /**

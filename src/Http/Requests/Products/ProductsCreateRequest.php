@@ -3,6 +3,7 @@
 namespace NextDeveloper\Marketplace\Http\Requests\Products;
 
 use NextDeveloper\Commons\Http\Requests\AbstractFormRequest;
+use NextDeveloper\Marketplace\Helpers\ProductIndustries;
 use NextDeveloper\Marketplace\Helpers\ProductPublishing;
 
 class ProductsCreateRequest extends AbstractFormRequest
@@ -55,7 +56,7 @@ class ProductsCreateRequest extends AbstractFormRequest
             'catalog.price' => 'required_with:catalog|numeric|min:0',
             'catalog.sku' => 'nullable|string',
             'catalog.common_currency_id' => 'nullable|uuid|exists:common_currencies,uuid',
-        ]);
+        ], ProductIndustries::rules()); // leo4#1586: industry uuids
     }
 
     /**

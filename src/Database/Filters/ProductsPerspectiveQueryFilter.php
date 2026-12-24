@@ -379,6 +379,22 @@ class ProductsPerspectiveQueryFilter extends AbstractQueryFilter
     // EDIT AFTER HERE - WARNING: ABOVE THIS LINE MAY BE REGENERATED AND YOU MAY LOSE CODE
 
     /**
+     * Added (leo4#1586): products in any of the given industries (comma separated industry uuids). The view has no
+     * industries column, so the products are found in the table; unknown uuids match nothing.
+     */
+    public function industries($value)
+    {
+        $ids = \NextDeveloper\Marketplace\Helpers\ProductIndustries::idsForFilter($value);
+
+        if (! $ids) {
+            return $this->builder->whereRaw('false');
+        }
+
+        return $this->builder->whereIn('id', fn ($query) => $query->select('id')->from('marketplace_products')
+            ->whereRaw('industries && ?::bigint[]', [\NextDeveloper\Marketplace\Helpers\ProductIndustries::arrayLiteral($ids)]));
+    }
+
+    /**
      * Archived products only (true) or everything not archived (false). Archiving sets archived_at.
      */
     public function archived($value)

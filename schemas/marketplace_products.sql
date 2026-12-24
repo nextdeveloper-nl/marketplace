@@ -34,5 +34,6 @@ CREATE TABLE marketplace_products (
     payment_gateway_mappings  json,
     metadata                  jsonb,
     archived_at               timestamp with time zone, -- set when the product is archived: hidden from every listing, kept with its plans and orders
+    industries                bigint[], -- leo4#1586: crm_industries ids (no FK: checked on save, deleted ones skipped on read)
     CONSTRAINT marketplace_products_pkey PRIMARY KEY (id)
 );

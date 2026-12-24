@@ -3,6 +3,7 @@
 namespace NextDeveloper\Marketplace\Http\Requests\Products;
 
 use NextDeveloper\Commons\Http\Requests\AbstractFormRequest;
+use NextDeveloper\Marketplace\Helpers\ProductIndustries;
 use NextDeveloper\Marketplace\Helpers\ProductPublishing;
 use NextDeveloper\Marketplace\Database\Models\Products;
 use NextDeveloper\Marketplace\Services\ProductsService;
@@ -43,6 +44,16 @@ class ProductsUpdateRequest extends AbstractFormRequest
         ];
     }
     // EDIT AFTER HERE - WARNING: ABOVE THIS LINE MAY BE REGENERATED AND YOU MAY LOSE CODE\n\n\n\n\n\n
+
+    /**
+     * Added (leo4#1586): industry uuids. Merged here because rules() above is regenerated.
+     *
+     * @return array<string, mixed>
+     */
+    protected function validationRules()
+    {
+        return array_merge(parent::validationRules(), ProductIndustries::rules());
+    }
 
     /**
      * Added (leo4#1398): a private product needs at least one image before it is made public. A product that is
