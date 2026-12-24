@@ -51,6 +51,7 @@ use NextDeveloper\Commons\Database\Traits\RunAsAdministrator;
  * @property boolean $is_additional_product
  * @property integer $parent_marketplace_product_id
  * @property array $metadata
+ * @property string|null $demo_booking_url
  */
 class Products extends Model
 {
@@ -98,6 +99,7 @@ class Products extends Model
             'parent_marketplace_product_id',
             'metadata',
             'archived_at',
+            'demo_booking_url',
     ];
 
     /**

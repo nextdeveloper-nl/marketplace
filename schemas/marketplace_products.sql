@@ -34,5 +34,6 @@ CREATE TABLE marketplace_products (
     payment_gateway_mappings  json,
     metadata                  jsonb,
     archived_at               timestamp with time zone, -- set when the product is archived: hidden from every listing, kept with its plans and orders
+    demo_booking_url          text, -- https calendar page the "Book a demo" button opens; null hides the button
     CONSTRAINT marketplace_products_pkey PRIMARY KEY (id)
 );
