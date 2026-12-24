@@ -96,6 +96,14 @@ class ProductImagesController extends AbstractController
         return response()->json(ProductImagesService::pushToShopify($ref, $data['provider_id'] ?? null));
     }
 
+    /** PATCH /marketplace/products/{product}/images/{image}  Body: `alt` - the image's title / alt text (leo4#1583). */
+    public function update($ref, $imageId, Request $request)
+    {
+        $data = $request->validate(['alt' => 'present|nullable|string|max:255']);
+
+        return $this->item(ProductImagesService::rename($ref, $imageId, $data['alt']));
+    }
+
     /** DELETE /marketplace/products/{product}/images/{image} */
     public function destroy($ref, $imageId)
     {

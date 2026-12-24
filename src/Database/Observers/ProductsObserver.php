@@ -143,6 +143,13 @@ class ProductsObserver
                 \Illuminate\Support\Facades\Log::warning(__METHOD__.' - document cleanup failed', ['product' => $model->uuid, 'error' => $e->getMessage()]);
             }
 
+            // Added (leo4#1583): and its video and download rows (download files stay, like documents).
+            try {
+                \NextDeveloper\Marketplace\Services\ProductMediaService::detachAll($model);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning(__METHOD__.' - video/download cleanup failed', ['product' => $model->uuid, 'error' => $e->getMessage()]);
+            }
+
         }
 
         Events::fire('deleted:NextDeveloper\Marketplace\Products', $model);
