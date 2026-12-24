@@ -43,7 +43,7 @@ class MarketWebsiteService
      *
      * @var list<string>
      */
-    private const PRODUCT_COLUMNS = ['id', 'uuid', 'slug', 'name', 'description', 'sales_pitch', 'highlights', 'product_type', 'updated_at'];
+    private const PRODUCT_COLUMNS = ['id', 'uuid', 'slug', 'name', 'description', 'sales_pitch', 'highlights', 'product_type', 'updated_at', 'demo_booking_url'];
 
     /**
      * The website connection of a market of the current account, with the ready-to-copy addresses.
@@ -439,6 +439,7 @@ class MarketWebsiteService
                 'starting_price' => MarketWebsite::startingPrice($planPayloads),
                 'in_stock' => collect($planPayloads)->contains(fn ($plan) => $plan['in_stock']),
                 'plans' => $planPayloads,
+                'demo_booking_url' => $product->demo_booking_url,
                 'updated_at' => $product->updated_at?->toIso8601String(),
             ];
         }
