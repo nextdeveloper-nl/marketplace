@@ -85,6 +85,7 @@ class AbstractProductCatalogsTransformer extends AbstractTransformer
             'billing_period'  =>  $model->billing_period,
             'min_rental_duration'  =>  $model->min_rental_duration,
             'max_rental_duration'  =>  $model->max_rental_duration,
+            'specifications'  =>  $model->specifications,
             ]
         );
     }

@@ -3,6 +3,7 @@
 namespace NextDeveloper\Marketplace\Tests\Helpers;
 
 use NextDeveloper\Marketplace\Helpers\ProductCsv;
+use NextDeveloper\Marketplace\Helpers\ProductSpecifications;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -26,6 +27,10 @@ class ProductCsvTest extends TestCase
         $this->assertSame(25, $checked['data']['stock']);
         $this->assertFalse($checked['data']['public']);
         $this->assertCount(2, $checked['data']['image_urls']);
+        $this->assertSame([
+            ['title' => null, 'items' => [['label' => 'Material', 'value' => '100% cotton', 'unit' => null], ['label' => 'Weight', 'value' => '180', 'unit' => 'g']]],
+            ['title' => 'Care', 'items' => [['label' => 'Washing', 'value' => '30', 'unit' => '°C']]],
+        ], $checked['data']['specifications']);
     }
 
     public function test_header_is_matched_loosely_and_bom_and_semicolons_are_read(): void
@@ -181,5 +186,28 @@ class ProductCsvTest extends TestCase
         $this->assertSame('\'=HYPERLINK("http://evil")', $values['name']);
         $this->assertSame("Two\nlines, with comma", $values['description']);
         $this->assertSame('', $values['stock']);
+    }
+
+    public function test_specifications_survive_an_export_and_bad_lines_are_reported(): void
+    {
+        $groups = [
+            ['title' => null, 'items' => [['label' => '-20 °C rating', 'value' => 'yes', 'unit' => null], ['label' => 'Height', 'value' => '173', 'unit' => 'cm']]],
+            ['title' => 'Manufacturer specifications', 'items' => [['label' => 'Battery', 'value' => 'Dual packs, 1152 Wh', 'unit' => null]]],
+        ];
+
+        $parsed = ProductCsv::parse(ProductCsv::toCsv([['name' => 'Robot', 'specifications' => ProductSpecifications::toText($groups)]]));
+        $checked = ProductCsv::validateRow($parsed['rows'][0]['values']);
+
+        $this->assertStringStartsWith("'-20 °C rating | yes", $parsed['rows'][0]['values']['specifications']);
+        $this->assertSame([], $checked['errors']);
+        $this->assertSame($groups, $checked['data']['specifications']);
+
+        $bad = ProductCsv::validateRow(['name' => 'Robot', 'specifications' => "Height 173 cm\nWeight |  | kg"]);
+        $this->assertCount(2, $bad['errors']);
+        $this->assertStringContainsString('line 1', $bad['errors'][0]);
+        $this->assertStringContainsString('value is required', $bad['errors'][1]);
+        $this->assertArrayNotHasKey('specifications', $bad['data']);
+
+        $this->assertArrayNotHasKey('specifications', ProductCsv::validateRow(['name' => 'Robot', 'specifications' => '  '])['data']);
     }
 }

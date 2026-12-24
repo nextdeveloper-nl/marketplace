@@ -124,6 +124,19 @@ class MarketWebsiteTest extends TestCase
         $this->assertSame(0, $stale['quantity']);
     }
 
+    public function test_specifications_are_sent_as_groups_and_empty_is_null(): void
+    {
+        $stored = [
+            ['title' => null, 'items' => [['label' => 'Height', 'value' => '173', 'unit' => 'cm'], ['label' => 'Degrees of freedom', 'value' => '31', 'unit' => null]]],
+            ['title' => 'Manufacturer specifications', 'items' => [['label' => 'Battery', 'value' => '1152 Wh', 'unit' => null]]],
+        ];
+
+        $this->assertSame($stored, MarketWebsite::planPayload($this->plan(['specifications' => $stored]))['specifications']);
+        $this->assertNull(MarketWebsite::planPayload($this->plan(['specifications' => [['title' => 'Empty', 'items' => []]]]))['specifications']);
+        $this->assertNull(MarketWebsite::planPayload($this->plan(['specifications' => null]))['specifications']);
+        $this->assertNull(MarketWebsite::planPayload($this->plan([]))['specifications']);
+    }
+
     public function test_missing_or_bad_price_is_null(): void
     {
         $this->assertNull(MarketWebsite::planPayload($this->plan(['price' => null]))['price']);
