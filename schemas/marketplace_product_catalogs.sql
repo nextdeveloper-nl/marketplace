@@ -27,7 +27,7 @@ CREATE TABLE marketplace_product_catalogs (
     billing_period            text, -- [label:"How often the price is charged: one_time, day, week, month or year. Empty when not set."]
     min_rental_duration       integer, -- [label:"Shortest rental, in billing periods (e.g. 3 with month = at least 3 months)."]
     max_rental_duration       integer, -- [label:"Longest rental, in billing periods."]
-    specifications            text, -- [label:"Specifications of this item as plain text (technical details, dimensions, what is in the box). Line breaks are kept."]
+    specifications            json, -- [label:"Specifications table of this item: groups of label / value / unit rows. NULL when there are none."]
     CONSTRAINT chk_marketplace_product_catalogs_stock_status CHECK (stock_status IS NULL OR stock_status IN ('in_stock', 'out_of_stock', 'in_transit', 'at_customs', 'on_order')),
     CONSTRAINT chk_marketplace_product_catalogs_offering_type CHECK (offering_type IS NULL OR offering_type IN ('sale', 'short_term_rental', 'long_term_rental', 'service')),
     CONSTRAINT chk_marketplace_product_catalogs_billing_period CHECK (billing_period IS NULL OR billing_period IN ('one_time', 'day', 'week', 'month', 'year')),

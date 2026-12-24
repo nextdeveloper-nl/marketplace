@@ -1,9 +1,9 @@
 -- PostgreSQL
 -- leo4#1582: specifications text on each product catalog (plan / variant).
 --
--- NOT applied anywhere yet: run by hand before deploying the package version that reads the column
--- (the model, the transformers and the website payload select it).
--- One plain text field, decided on the issue: line breaks are kept as written, no structured name/value table.
+-- Applied to the shared DB on 2026-12-24. SUPERSEDED: specifications became a label / value / unit table, see
+-- 2026_12_24_product_catalog_specifications_json.sql, which turns this text column into json. A new installation
+-- runs both, in this order.
 -- Nullable, no default, no data change: existing plans simply have no specifications.
 -- The perspective view gets the column at the END (CREATE OR REPLACE VIEW cannot insert or reorder columns).
 -- Safe to re-run: ADD COLUMN IF NOT EXISTS + CREATE OR REPLACE VIEW.

@@ -2,8 +2,6 @@
 
 namespace NextDeveloper\Marketplace\Helpers;
 
-use NextDeveloper\Marketplace\Database\Models\ProductCatalogs;
-
 /**
  * leo4#1479: the CSV format of the product import / export, kept free of the database so it can be tested alone.
  *
@@ -63,7 +61,7 @@ final class ProductCsv
         'currency' => 'Currency code, e.g. USD, EUR, TRY. Empty = the market\'s currency.',
         'stock' => 'Units in stock, a whole number. Empty = not counted (unlimited).',
         'stock_status' => 'in_stock, out_of_stock, in_transit, at_customs or on_order. Optional.',
-        'specifications' => 'Specifications of the plan as plain text (technical details, dimensions, what is in the box). Line breaks inside the cell are kept. Optional.',
+        'specifications' => 'Specifications table of the plan: one "Label | Value | Unit" line per row (unit optional), and a "# Title" line before the rows of a named group. Optional.',
         'status' => 'draft or published. Empty = draft for new products.',
         'public' => 'yes or no. A public product needs at least one image. Empty = no for new products.',
         'image_urls' => 'Public http(s) image addresses separated with |. The first one is the cover.',
@@ -85,7 +83,7 @@ final class ProductCsv
             'currency' => '',
             'stock' => '25',
             'stock_status' => 'in_stock',
-            'specifications' => "Material: 100% cotton\nSizes: S, M, L, XL",
+            'specifications' => "Material | 100% cotton\nWeight | 180 | g\n# Care\nWashing | 30 | °C",
             'status' => 'draft',
             'public' => 'no',
             'image_urls' => 'https://example.com/images/tshirt-front.jpg|https://example.com/images/tshirt-back.jpg',
@@ -181,7 +179,7 @@ final class ProductCsv
      * have, or whose cell is empty, are left out of "data", so an update only touches what the row gives.
      *
      * @param  array<string, string>  $values
-     * @return array{data: array{id?: string, name?: string, sku?: string, slug?: string, description?: string, category?: string, price?: float, currency?: string, stock?: int, stock_status?: string, specifications?: string, status?: string, public?: bool, image_urls?: list<string>}, errors: list<string>}
+     * @return array{data: array{id?: string, name?: string, sku?: string, slug?: string, description?: string, category?: string, price?: float, currency?: string, stock?: int, stock_status?: string, specifications?: list<array{title: ?string, items: list<array{label: string, value: string, unit: ?string}>}>, status?: string, public?: bool, image_urls?: list<string>}, errors: list<string>}
      */
     public static function validateRow(array $values): array
     {
@@ -267,16 +265,19 @@ final class ProductCsv
         }
 
         if ($text('specifications') !== '') {
-            // Specifications often start with a "- " bullet, which the export prefixes with ' (safeCell) so a
-            // spreadsheet does not run it: drop that prefix again so an export re-imports unchanged.
-            $specifications = str_replace(["\r\n", "\r"], "\n", $text('specifications'));
+            // One "Label | Value | Unit" line per row, "# Title" before a named group (ProductSpecifications::toText).
+            // A cell starting with "-", "=", "+" or "@" is prefixed with ' by the export (safeCell) so a spreadsheet
+            // does not run it: drop that prefix again so an export re-imports unchanged.
+            $specifications = $text('specifications');
             if (preg_match('/^\'[=+\-@]/', $specifications)) {
                 $specifications = substr($specifications, 1);
             }
-            if (mb_strlen($specifications) > ProductCatalogs::SPECIFICATIONS_MAX_LENGTH) {
-                $errors[] = 'specifications: at most '.ProductCatalogs::SPECIFICATIONS_MAX_LENGTH.' characters.';
-            } else {
-                $data['specifications'] = $specifications;
+            $read = ProductSpecifications::fromText($specifications);
+            $specErrors = array_merge($read['errors'], ProductSpecifications::errors($read['groups']));
+            if ($specErrors) {
+                array_push($errors, ...$specErrors);
+            } elseif (($groups = ProductSpecifications::normalize($read['groups'])) !== null) {
+                $data['specifications'] = $groups;
             }
         }
 

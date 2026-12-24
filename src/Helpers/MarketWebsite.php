@@ -145,8 +145,8 @@ final class MarketWebsite
      * A plan as the website shows it. Stock is only a count when the plan keeps one (StockLedger::UNLIMITED and
      * null mean the seller does not count stock).
      *
-     * @param  array{uuid: string, name: ?string, sku: ?string, price: mixed, currency: ?string, offering_type: ?string, billing_period: ?string, stock_status: ?string, quantity_in_inventory: ?int, expected_arrival_at: ?string, specifications?: ?string}  $plan
-     * @return array{id: string, name: ?string, sku: ?string, price: ?string, currency: ?string, offering_type: ?string, billing_period: ?string, stock_status: string, in_stock: bool, quantity: ?int, expected_arrival_at: ?string, specifications: ?string}
+     * @param  array{uuid: string, name: ?string, sku: ?string, price: mixed, currency: ?string, offering_type: ?string, billing_period: ?string, stock_status: ?string, quantity_in_inventory: ?int, expected_arrival_at: ?string, specifications?: mixed}  $plan
+     * @return array{id: string, name: ?string, sku: ?string, price: ?string, currency: ?string, offering_type: ?string, billing_period: ?string, stock_status: string, in_stock: bool, quantity: ?int, expected_arrival_at: ?string, specifications: list<array{title: ?string, items: list<array{label: string, value: string, unit: ?string}>}>|null}
      */
     public static function planPayload(array $plan): array
     {
@@ -166,23 +166,8 @@ final class MarketWebsite
             'in_stock' => $status === 'in_stock' && (! $counted || (int) $quantity > 0),
             'quantity' => $counted ? max(0, (int) $quantity) : null,
             'expected_arrival_at' => $plan['expected_arrival_at'],
-            'specifications' => self::specifications($plan['specifications'] ?? null),
+            'specifications' => ProductSpecifications::normalize($plan['specifications'] ?? null),
         ];
-    }
-
-    /**
-     * leo4#1582: the plan's specifications as written (plain text, line breaks kept, the website escapes it);
-     * null when empty so the website can hide the section.
-     */
-    public static function specifications(?string $text): ?string
-    {
-        if ($text === null) {
-            return null;
-        }
-
-        $text = trim(str_replace(["\r\n", "\r"], "\n", $text));
-
-        return $text === '' ? null : $text;
     }
 
     /**

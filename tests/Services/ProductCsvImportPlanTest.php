@@ -164,16 +164,19 @@ class ProductCsvImportPlanTest extends TestCase
 
     public function test_specifications_need_a_plan_to_live_on(): void
     {
-        $new = $this->plan(['name' => 'X', 'specifications' => 'Weight: 2 kg']);
-        $planless = $this->plan(['name' => 'Mug', 'slug' => 'mug', 'specifications' => 'Weight: 2 kg']);
-        $withPlan = $this->plan(['name' => 'Blue shirt', 'sku' => 'SH-1', 'specifications' => "Weight: 2 kg\nCotton"]);
+        $new = $this->plan(['name' => 'X', 'specifications' => 'Weight | 2 | kg']);
+        $planless = $this->plan(['name' => 'Mug', 'slug' => 'mug', 'specifications' => 'Weight | 2 | kg']);
+        $withPlan = $this->plan(['name' => 'Blue shirt', 'sku' => 'SH-1', 'specifications' => "Weight | 2 | kg\nMaterial | Cotton"]);
 
         $this->assertSame('error', $new['status']);
         $this->assertStringStartsWith('price:', $new['errors'][0]);
         $this->assertSame('error', $planless['status']);
         $this->assertStringContainsString('no plan yet', $planless['errors'][0]);
         $this->assertSame('update', $withPlan['status']);
-        $this->assertSame("Weight: 2 kg\nCotton", $withPlan['data']['specifications']);
+        $this->assertSame([['title' => null, 'items' => [
+            ['label' => 'Weight', 'value' => '2', 'unit' => 'kg'],
+            ['label' => 'Material', 'value' => 'Cotton', 'unit' => null],
+        ]]], $withPlan['data']['specifications']);
     }
 
     public function test_public_needs_an_image(): void

@@ -52,7 +52,7 @@ converted). At most 5000 rows and 5 MB per file.
 | `currency` | Currency code (USD, EUR, TRY…). Empty = the market's currency. |
 | `stock` | Units in stock, whole number. Empty = not counted (unlimited). Set with one `adjustment` stock movement. |
 | `stock_status` | `in_stock`, `out_of_stock`, `in_transit`, `at_customs` or `on_order`. |
-| `specifications` | Specifications of the plan as plain text. Line breaks inside the (quoted) cell are kept. An empty cell keeps the stored text, so it cannot be cleared from the CSV. |
+| `specifications` | Spec table of the plan, in one (quoted) cell: one `Label \| Value \| Unit` line per row (unit optional), and a `# Title` line before the rows of a named group; rows before the first `#` line are the main group. A line that is not 2 or 3 `\|`-separated parts is an error. An empty cell keeps the stored table, so it cannot be cleared from the CSV. |
 | `status` | `draft` or `published`. Empty = draft for new products. |
 | `public` | `yes` or `no`. A public product needs at least one image (in `image_urls` or already on the product). |
 | `image_urls` | Public http(s) image addresses separated with `|`. The first one is the cover. Registered, not downloaded. |

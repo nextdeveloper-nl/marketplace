@@ -124,12 +124,15 @@ class MarketWebsiteTest extends TestCase
         $this->assertSame(0, $stale['quantity']);
     }
 
-    public function test_specifications_keep_line_breaks_and_empty_is_null(): void
+    public function test_specifications_are_sent_as_groups_and_empty_is_null(): void
     {
-        $plan = MarketWebsite::planPayload($this->plan(['specifications' => "  Weight: 2 kg\r\nSize: 30 x 20 cm\r\n\r\nIn the box: robot, charger\n "]));
+        $stored = [
+            ['title' => null, 'items' => [['label' => 'Height', 'value' => '173', 'unit' => 'cm'], ['label' => 'Degrees of freedom', 'value' => '31', 'unit' => null]]],
+            ['title' => 'Manufacturer specifications', 'items' => [['label' => 'Battery', 'value' => '1152 Wh', 'unit' => null]]],
+        ];
 
-        $this->assertSame("Weight: 2 kg\nSize: 30 x 20 cm\n\nIn the box: robot, charger", $plan['specifications']);
-        $this->assertNull(MarketWebsite::planPayload($this->plan(['specifications' => " \n "]))['specifications']);
+        $this->assertSame($stored, MarketWebsite::planPayload($this->plan(['specifications' => $stored]))['specifications']);
+        $this->assertNull(MarketWebsite::planPayload($this->plan(['specifications' => [['title' => 'Empty', 'items' => []]]]))['specifications']);
         $this->assertNull(MarketWebsite::planPayload($this->plan(['specifications' => null]))['specifications']);
         $this->assertNull(MarketWebsite::planPayload($this->plan([]))['specifications']);
     }

@@ -20,6 +20,7 @@ use NextDeveloper\Marketplace\Database\Models\Markets;
 use NextDeveloper\Marketplace\Database\Models\ProductCatalogs;
 use NextDeveloper\Marketplace\Database\Models\Products;
 use NextDeveloper\Marketplace\Helpers\ProductCsv;
+use NextDeveloper\Marketplace\Helpers\ProductSpecifications;
 use NextDeveloper\Marketplace\Jobs\ImportProductsCsvJob;
 
 /**
@@ -184,7 +185,7 @@ class ProductCsvImportService
                 'currency' => $plan ? ($currencies[$plan->common_currency_id] ?? '') : '',
                 'stock' => $stock === null || $stock < 0 ? '' : (string) $stock,
                 'stock_status' => $plan?->stock_status,
-                'specifications' => $plan?->specifications,
+                'specifications' => ProductSpecifications::toText($plan?->specifications),
                 'status' => $product->is_active && ! $product->archived_at ? 'published' : 'draft',
                 'public' => $product->is_public ? 'yes' : 'no',
                 'image_urls' => implode(ProductCsv::IMAGE_SEPARATOR, $images[$product->id] ?? []),
