@@ -30,6 +30,7 @@ Route::prefix('marketplace')->group(
 
                 // Market management for the panel. Before the {marketplace_markets} routes.
                 Route::get('/stats', 'Markets\MarketsController@stats');
+                Route::get('/storage-info', 'Markets\MarketsController@storageInfo');
                 Route::get('/{marketplace_markets}/impact', 'Markets\MarketsController@impact');
                 Route::post('/{marketplace_markets}/move-products', 'Markets\MarketsController@moveProducts');
 

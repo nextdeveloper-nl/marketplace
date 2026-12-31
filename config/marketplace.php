@@ -18,10 +18,17 @@ return [
         'disk' => env('MARKETPLACE_DOCUMENTS_DISK'),
         'max_kb' => (int) env('MARKETPLACE_DOCUMENTS_MAX_KB', 20480),
     ],
-    // Uploaded product images (leo4#1398) go to the application's default media CDN, like the product images
-    // uploaded before; max_kb is the largest image accepted.
+    // Uploaded product images (leo4#1641) go to a bucket of the account that owns the product; max_kb is the largest
+    // image accepted. disk is an S3 disk of config/filesystems.php whose credentials may write to the buckets of
+    // `server` (uuid of an S3 module server); its own bucket name is replaced. fallback_disk takes the uploads of an
+    // account whose bucket is not ready. auto_bucket creates the bucket with the account's first market; the bucket is
+    // billed to the account, so switch it on only where the create-market form shows the price.
     'images' => [
         'max_kb' => (int) env('MARKETPLACE_IMAGES_MAX_KB', 10240),
+        'disk' => env('MARKETPLACE_IMAGES_DISK', 's3-marketplace'),
+        'server' => env('MARKETPLACE_IMAGES_SERVER'),
+        'fallback_disk' => env('MARKETPLACE_IMAGES_FALLBACK_DISK', 's3-public'),
+        'auto_bucket' => (bool) env('MARKETPLACE_IMAGES_AUTO_BUCKET', false),
     ],
     // Product downloads (leo4#1583): files of these extensions (comma separated), stored as private objects on the
     // documents disk above. A download marked public is served without sign-in at public_url/{product}/downloads/{id}

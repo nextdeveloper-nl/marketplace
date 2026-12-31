@@ -163,6 +163,14 @@ class MarketsController extends AbstractController
     }
 
     /**
+     * Whether creating a market also creates an S3 bucket for the current account, and what that bucket costs.
+     */
+    public function storageInfo()
+    {
+        return response()->json(['data' => \NextDeveloper\Marketplace\Services\MarketplaceBucketsService::storageInfo()]);
+    }
+
+    /**
      * What deleting the market leaves behind.
      *
      * @param  string  $ref
