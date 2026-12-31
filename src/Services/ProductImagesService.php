@@ -5,6 +5,7 @@ namespace NextDeveloper\Marketplace\Services;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use NextDeveloper\Commons\Common\Cache\CacheHelper;
 use NextDeveloper\Commons\Common\Enums\GenericErrorCodes;
@@ -20,6 +21,7 @@ use NextDeveloper\Marketplace\Services\Marketplaces\ExternalProviderResolver;
 use NextDeveloper\Marketplace\Services\Marketplaces\ExternalSyncGate;
 use NextDeveloper\Marketplace\Services\Marketplaces\ShopifyProductPushService;
 use NextDeveloper\Marketplace\Services\Marketplaces\ShopifyService;
+use Throwable;
 
 /**
  * Product images.
@@ -27,11 +29,11 @@ use NextDeveloper\Marketplace\Services\Marketplaces\ShopifyService;
  * Images are ordinary Commons media rows attached to the product (collection `images`); this service is the
  * Marketplace-level API over them: add, import, reorder, cover and remove.
  *
- * Storage policy: the platform never copies or re-hosts a product image. A row is a REFERENCE to a file that
- * lives somewhere else, in one of two forms:
+ * Storage policy: a file the customer uploads is stored in the S3 bucket of the account that owns the product
+ * (see MarketplaceBucketsService), or on the fallback disk until that bucket is ready. An image added by address is
+ * never copied or re-hosted: the row is a REFERENCE to a file that lives somewhere else, in one of two forms:
  *  - `url` : any public http(s) address (a CDN, a merchant's shop, an imported marketplace listing).
- *  - `s3`  : an object in a bucket the caller owns on the platform S3 service. If the customer wants the platform
- *            to hold their image, they open a bucket, upload the file there and register it by bucket + key.
+ *  - `s3`  : an object in a bucket the caller owns on the platform S3 service.
  *
  * Added: new service, so image handling is not left to clients that would otherwise have to know the Commons
  * media route and the Products model class name.
@@ -237,7 +239,7 @@ class ProductImagesService
         }
 
         $media = MediaService::create([
-            'file' => $file,
+            ...self::store($product, $file),
             'object_type' => Products::class,
             'object_id' => $product->id,
             'collection_name' => self::COLLECTION,
@@ -267,6 +269,57 @@ class ProductImagesService
         self::forget($product);
 
         return Media::where('uuid', $media->uuid)->first();
+    }
+
+    /**
+     * Where an uploaded image goes: the bucket of the product's account or, until that one is ready, the fallback disk.
+     *
+     * @return array<string, mixed> what MediaService::create() needs to register or store the file
+     */
+    public static function store(Products $product, UploadedFile $file): array
+    {
+        $account = Accounts::withoutGlobalScopes()->find($product->iam_account_id);
+
+        if ($account) {
+            try {
+                $stored = MarketplaceBucketsService::put($account, $file->getRealPath());
+
+                if ($stored) {
+                    return ['file_name' => $file->getClientOriginalName(), ...$stored];
+                }
+
+                MarketplaceBucketsService::queue($account);
+            } catch (Throwable $e) {
+                Log::error('[ProductImagesService] The image could not be stored in the bucket of the account', [
+                    'account' => $account->uuid,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        return ['file' => $file, 'storage' => self::fallbackStorage()];
+    }
+
+    /**
+     * The fallback disk or, on an installation without it, the default media storage. Never Publitio: over its
+     * bandwidth limit it answers with a placeholder picture instead of the image.
+     */
+    private static function fallbackStorage(): string
+    {
+        $disk = (string) config('marketplace.images.fallback_disk');
+        $diskConfig = config('filesystems.disks.'.$disk);
+
+        if ($disk !== '' && is_array($diskConfig) && (($diskConfig['driver'] ?? null) !== 's3' || filled($diskConfig['bucket'] ?? null))) {
+            return $disk;
+        }
+
+        $default = (string) config('commons.cdn.default');
+
+        if ($default === 'publitio') {
+            self::refuse('file', 'Image storage is not available right now. Try again later, or add the image by URL.');
+        }
+
+        return $default;
     }
 
     /**
